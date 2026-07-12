@@ -1,0 +1,9 @@
+{
+  "name": "locksmith-pro-helper",
+  "version": "1.0.0",
+  "main": "helper.js",
+  "private": true,
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

@@ -1,0 +1,96 @@
+[
+  {
+    "make": "Schlage",
+    "keyway": "SC1",
+    "keyType": "Standard",
+    "bladeType": "Edge",
+    "track": "Single",
+    "sides": 1,
+
+    "cuts": 5,
+    "depthLevels": 10,
+    "depths": [0,1,2,3,4,5,6,7,8,9],
+
+    "spacingA": [231, 208, 185, 162, 139],
+    "spacingB": null,
+
+    "templateImage": "SC1.png",
+    "notes": "Schlage C keyway (SC1), 5-pin residential"
+  },
+
+  {
+    "make": "Kwikset",
+    "keyway": "KW1",
+    "keyType": "Standard",
+    "bladeType": "Edge",
+    "track": "Single",
+    "sides": 1,
+
+    "cuts": 5,
+    "depthLevels": 6,
+    "depths": [0,1,2,3,4,5],
+
+    "spacingA": [247, 222, 197, 172, 147],
+    "spacingB": null,
+
+    "templateImage": "KW1.png",
+    "notes": "Kwikset KW1 residential key"
+  },
+
+  {
+    "make": "Arrow",
+    "keyway": "AR1",
+    "keyType": "Standard",
+    "bladeType": "Edge",
+    "track": "Single",
+    "sides": 1,
+
+    "cuts": 5,
+    "depthLevels": 10,
+    "depths": [0,1,2,3,4,5,6,7,8,9],
+
+    "spacingA": [231, 208, 185, 162, 139],
+    "spacingB": null,
+
+    "templateImage": "AR1.png",
+    "notes": "Arrow AR1 keyway (Schlage C compatible)"
+  },
+
+  {
+    "make": "Yale",
+    "keyway": "Y1",
+    "keyType": "Standard",
+    "bladeType": "Edge",
+    "track": "Single",
+    "sides": 1,
+
+    "cuts": 5,
+    "depthLevels": 9,
+    "depths": [0,1,2,3,4,5,6,7,8],
+
+    "spacingA": [221, 196, 171, 146, 121],
+    "spacingB": null,
+
+    "templateImage": "Y1.png",
+    "notes": "Yale Y1 residential key"
+  },
+
+  {
+    "make": "BEST",
+    "keyway": "A",
+    "keyType": "Standard",
+    "bladeType": "Edge",
+    "track": "Single",
+    "sides": 1,
+
+    "cuts": 7,
+    "depthLevels": 10,
+    "depths": [0,1,2,3,4,5,6,7,8,9],
+
+    "spacingA": [268, 243, 218, 193, 168, 143, 118],
+    "spacingB": null,
+
+    "templateImage": "BEST_A.png",
+    "notes": "BEST A-series 7-pin SFIC"
+  }
+]
