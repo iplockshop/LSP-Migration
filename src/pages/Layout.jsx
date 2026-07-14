@@ -11,7 +11,8 @@ import {
   Wrench, 
   BarChart3,
   KeyRound,
-  Shield
+  Shield,
+  Search
 } from "lucide-react";
 import { api } from "@/api/apiClient"
 import { AppProvider } from "@/components/shared/contexts/AppContext";
@@ -491,16 +492,7 @@ export default function Layout({ children }) {
     </button>
 
     {/* ZEMGO */}
-    <button
-      onClick={() => {
-        setIsOpen(false);
-        navigate("/ZemGo");
-      }}
-      className="flex items-center gap-4 px-12 py-3 w-full text-sm font-medium transition-all tap-highlight text-gray-300 hover:bg-white/5 hover:text-white"
-    >
-      <Smartphone className="w-5 h-5" strokeWidth={2} />
-      <span>ZemGo</span>
-    </button>
+
   </> /* <--- This matches the opening tag above */
 )}
               </div>
@@ -516,32 +508,142 @@ export default function Layout({ children }) {
             {/* Global Search */}
             <GlobalSearch />
 
-            {/* Bottom Navigation - Locksmith Theme */}
+            {/* Bottom Navigation - Locksmith Theme (Mobile Redesign) */}
             <nav className="fixed bottom-0 left-0 right-0 locksmith-header border-t border-white/10 shadow-2xl z-50 md:hidden bottom-nav-safe">
-              <div className="grid grid-cols-6 h-16">
-                {navigationItems.map((item) => {
-                  const isActive = location.pathname === item.url;
-                  return (
-                    <Link
-                      key={item.title}
-                      to={item.url}
-                      className="flex flex-col items-center justify-center relative tap-highlight active:scale-95 transition-transform"
-                      style={{
-                        color: isActive ? 'var(--sharp-gold)' : 'var(--metallic-silver)',
-                        minHeight: 'var(--touch-target)'
-                      }}
+              <div className="flex items-center h-16 px-2">
+                {/* Main Navigation Items - Scrollable */}
+                <div className="flex-1 flex items-center gap-1 overflow-x-auto scrollbar-hide">
+                  {navigationItems.slice(0, 5).map((item) => {
+                    const isActive = location.pathname === item.url;
+                    return (
+                      <Link
+                        key={item.title}
+                        to={item.url}
+                        className="flex flex-col items-center justify-center relative tap-highlight active:scale-95 transition-transform min-w-[60px] h-14"
+                        style={{
+                          color: isActive ? 'var(--sharp-gold)' : 'var(--metallic-silver)',
+                        }}
+                      >
+                        <item.icon className="w-6 h-6 mb-1" strokeWidth={isActive ? 2.5 : 2} />
+                        <span className="text-xs font-medium leading-none">{item.title}</span>
+                        {isActive && (
+                          <div 
+                            className="absolute top-0 left-1/2 transform -translate-x-1/2 h-1 w-10 rounded-b-full"
+                            style={{ background: 'linear-gradient(90deg, var(--sharp-gold), var(--accent-gold))' }} 
+                          />
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+
+                {/* Search Button - Triggers Global Search */}
+                <button
+                  onClick={() => {
+                    const searchButton = document.querySelector('[data-global-search]');
+                    if (searchButton) searchButton.click();
+                  }}
+                  className="flex flex-col items-center justify-center min-w-[60px] h-14 tap-highlight active:scale-95 transition-transform"
+                  style={{ color: 'var(--metallic-silver)' }}
+                >
+                  <Search className="w-6 h-6 mb-1" strokeWidth={2} />
+                  <span className="text-xs font-medium leading-none">Search</span>
+                </button>
+
+                {/* More Button - Opens Sheet */}
+                <Sheet open={isOpen} onOpenChange={setIsOpen}>
+                  <SheetTrigger asChild>
+                    <button
+                      className="flex flex-col items-center justify-center min-w-[60px] h-14 tap-highlight active:scale-95 transition-transform"
+                      style={{ color: 'var(--metallic-silver)' }}
                     >
-                      <item.icon className="w-6 h-6 mb-1" strokeWidth={isActive ? 2.5 : 2} />
-                      <span className="text-[10px] font-medium leading-none">{item.title}</span>
-                      {isActive && (
-                        <div 
-                          className="absolute top-0 left-1/2 transform -translate-x-1/2 h-1 w-12 rounded-b-full"
-                          style={{ background: 'linear-gradient(90deg, var(--sharp-gold), var(--accent-gold))' }} 
-                        />
-                      )}
-                    </Link>
-                  );
-                })}
+                      <Menu className="w-6 h-6 mb-1" strokeWidth={2} />
+                      <span className="text-xs font-medium leading-none">More</span>
+                    </button>
+                  </SheetTrigger>
+                  <SheetContent side="bottom" className="h-[70vh] rounded-t-3xl border-t border-gray-800">
+                    <div className="flex flex-col h-full locksmith-header">
+                      {/* Handle for drag */}
+                      <div className="flex justify-center pt-3 pb-4">
+                        <div className="w-12 h-1 bg-gray-600 rounded-full" />
+                      </div>
+
+                      {/* Navigation Items */}
+                      <nav className="flex-1 py-2 overflow-y-auto">
+                        <div className="px-4 mb-4">
+                          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Main Menu</p>
+                          {navigationItems.map((item) => {
+                            const isActive = location.pathname === item.url;
+                            return (
+                              <Link
+                                key={item.title}
+                                to={item.url}
+                                onClick={() => setIsOpen(false)}
+                                className={`flex items-center gap-4 px-4 py-4 text-base font-medium transition-all tap-highlight rounded-lg mb-2 min-h-[48px] ${
+                                  isActive
+                                    ? 'bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-white'
+                                    : 'text-gray-300 hover:bg-white/5 hover:text-white'
+                                }`}
+                              >
+                                <item.icon className="w-6 h-6" strokeWidth={2} />
+                                <span>{item.title}</span>
+                                {isActive && (
+                                  <div className="ml-auto w-2 h-2 rounded-full" style={{ background: 'var(--sharp-gold)' }} />
+                                )}
+                              </Link>
+                            );
+                          })}
+                        </div>
+
+                        {/* Tools Section */}
+                        <div className="px-4 mb-4">
+                          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Tools</p>
+                          <button
+                            onClick={() => {
+                              setIsOpen(false);
+                              navigate("/KeyDecoder");
+                            }}
+                            className="flex items-center gap-4 px-4 py-4 w-full text-base font-medium transition-all tap-highlight text-gray-300 hover:bg-white/5 hover:text-white rounded-lg mb-2 min-h-[48px]"
+                          >
+                            <KeyRound className="w-6 h-6" strokeWidth={2} />
+                            <span>Key Decoder</span>
+                          </button>
+                        </div>
+
+                        {/* Settings Section */}
+                        <div className="px-4">
+                          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Settings</p>
+                          <Link
+                            to={createPageUrl("Admin")}
+                            onClick={() => setIsOpen(false)}
+                            className={`flex items-center gap-4 px-4 py-4 text-base font-medium transition-all tap-highlight rounded-lg min-h-[48px] ${
+                              location.pathname === createPageUrl("Admin")
+                                ? 'bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-white'
+                                : 'text-gray-300 hover:bg-white/5 hover:text-white'
+                            }`}
+                          >
+                            <Wrench className="w-6 h-6" strokeWidth={2} />
+                            <span>Settings</span>
+                          </Link>
+                        </div>
+                      </nav>
+
+                      {/* Logout Button */}
+                      <div className="p-4 border-t border-white/10">
+                        <button
+                          onClick={() => {
+                            localStorage.clear();
+                            window.location.href = createPageUrl("Login");
+                          }}
+                          className="flex items-center gap-3 px-4 py-4 w-full text-gray-300 hover:bg-white/5 hover:text-white rounded-lg transition-colors tap-highlight min-h-[48px]"
+                        >
+                          <LogOut className="w-5 h-5" />
+                          <span className="font-medium">Logout</span>
+                        </button>
+                      </div>
+                    </div>
+                  </SheetContent>
+                </Sheet>
               </div>
             </nav>
           </div>

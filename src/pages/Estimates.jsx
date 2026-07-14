@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { api } from "@/api/apiClient"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Eye, Edit2, FileText, Download, X, Mail, MoreHorizontal, Send, ExternalLink } from "lucide-react";
+import { Eye, Edit2, FileText, Download, X, Mail, MoreHorizontal, Send, ExternalLink, Briefcase } from "lucide-react";
 import { format, startOfDay, startOfWeek, startOfMonth, startOfQuarter, startOfYear } from "date-fns";
 import EstimateForm from "../components/estimates/EstimateForm";
 import EstimatePDF from "../components/estimates/EstimatePDF";
@@ -239,6 +239,56 @@ const { data: appSettings } = useQuery({
     },
   });
 
+  const convertToJobMutation = useMutation({
+    mutationFn: async (estimate) => {
+      // Generate job name from estimate
+      const jobName = estimate.items && estimate.items.length > 0 
+        ? estimate.items[0].product_name || 'Job from Estimate'
+        : `Job from Estimate #${estimate.estimate_number || 'Unknown'}`;
+
+      // Summarize items in job nature
+      const itemsSummary = estimate.items && estimate.items.length > 0
+        ? estimate.items.map(item => `${item.product_name || item.description || 'Item'} (x${item.quantity || 1})`).join(', ')
+        : 'Services from estimate';
+
+      // Combine estimate notes with reference
+      const estimateReference = estimate.estimate_number 
+        ? `Created from Estimate #${estimate.estimate_number}` 
+        : 'Created from estimate';
+      const combinedNotes = estimate.notes 
+        ? `${estimateReference}\n\nOriginal Estimate Notes: ${estimate.notes}`
+        : estimateReference;
+
+      const jobData = {
+        job_name: jobName,
+        customer_id: estimate.customer_id,
+        customer_name: estimate.customer_name,
+        customer_phone: estimate.customer_phone,
+        customer_email: estimate.customer_email,
+        customer_address: estimate.customer_address,
+        job_address: estimate.job_location || estimate.customer_address || '',
+        job_nature: itemsSummary,
+        scheduled_date: new Date().toISOString().split('T')[0],
+        scheduled_time: new Date().toTimeString().slice(0, 5),
+        status: 'scheduled',
+        notes: combinedNotes
+      };
+
+      const job = await api.post("/jobs", jobData);
+
+      // Update estimate status to indicate job created
+      await api.put(`/estimates/${estimate.id}`, { status: 'converted_to_job' });
+
+      return job;
+    },
+    onSuccess: (job) => {
+      queryClient.invalidateQueries({ queryKey: ['estimates'] });
+      queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      alert('Job created successfully from estimate!');
+      navigate(`/jobs?id=${job.id}&action=edit`);
+    },
+  });
+
   const handleSubmit = async (data) => {
     if (editingEstimate && editingEstimate.id) {
       return await updateMutation.mutateAsync({ id: editingEstimate.id, data });
@@ -255,6 +305,12 @@ const { data: appSettings } = useQuery({
   const handleConvertToInvoice = (estimate) => {
     if (window.confirm('Convert this estimate to an invoice?')) {
       convertToInvoiceMutation.mutate(estimate);
+    }
+  };
+
+  const handleConvertToJob = (estimate) => {
+    if (window.confirm('Create a job from this estimate?')) {
+      convertToJobMutation.mutate(estimate);
     }
   };
 
@@ -754,6 +810,9 @@ const { data: appSettings } = useQuery({
                           <FileText className="w-3.5 h-3.5 text-green-600" />
                         </Button>
                       )}
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => handleConvertToJob(estimate)} title="Create Job">
+                        <Briefcase className="w-3.5 h-3.5 text-blue-600" />
+                      </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
@@ -867,6 +926,9 @@ const { data: appSettings } = useQuery({
                   <FileText className="w-4 h-4 mr-2" /> Convert to Invoice
                 </Button>
               )}
+              <Button size="sm" onClick={() => { handleConvertToJob(previewEstimate); setPreviewEstimate(null); }} className="bg-blue-600 hover:bg-blue-700">
+                <Briefcase className="w-4 h-4 mr-2" /> Create Job
+              </Button>
             </div>
             {shareLink && (
               <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">

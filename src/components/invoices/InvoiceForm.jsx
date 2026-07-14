@@ -16,6 +16,39 @@ import AddLineItemModal from "../shared/forms/AddLineItemModal";
 import navigationService from "../shared/utils/navigationService";
 import { CurrencyInput } from "@/components/shared/ui/CurrencyInput";
 import { updateCurrentQuarterTax } from "../utils/salesTaxTracker";
+import NumberConfirmationModal from "../shared/ui/NumberConfirmationModal";
+
+function generateInvoiceNumber(existingInvoices) {
+  const START = 1000;
+
+  const numbers = [...new Set(
+    (existingInvoices || [])
+      .map(inv => inv.invoice_number)
+      .filter(n => typeof n === 'string' && n.startsWith('INV-'))
+      .map(n => Number(n.replace('INV-', '')))
+      .filter(n => Number.isInteger(n))
+  )];
+
+  const max = numbers.length ? Math.max(...numbers) : START - 1;
+  return `INV-${Math.max(max + 1, START)}`;
+}
+
+function getAllInvoiceNumbers(invoices) {
+  return (invoices || [])
+    .filter(inv => inv.invoice_number && typeof inv.invoice_number === 'string')
+    .map(inv => inv.invoice_number);
+}
+
+function getLastInvoiceNumbers(invoices, count = 3) {
+  const sorted = [...(invoices || [])]
+    .filter(inv => inv.invoice_number && typeof inv.invoice_number === 'string')
+    .sort((a, b) => {
+      const numA = parseInt(a.invoice_number.replace('INV-', ''), 10) || 0;
+      const numB = parseInt(b.invoice_number.replace('INV-', ''), 10) || 0;
+      return numB - numA;
+    });
+  return sorted.slice(0, count).map(inv => inv.invoice_number);
+}
 
 export default function InvoiceForm({ invoice, onSubmit, onCancel }) {
   const [formData, setFormData] = useState(() => ({
@@ -48,6 +81,11 @@ export default function InvoiceForm({ invoice, onSubmit, onCancel }) {
   // 👉 Add new job location modal
   const [showAddLocationModal, setShowAddLocationModal] = useState(false);
   const [newLocation, setNewLocation] = useState({ location_name: '', address: '' });
+
+  // 👉 Number confirmation modal state
+  const [showNumberModal, setShowNumberModal] = useState(false);
+  const [generatedInvoiceNumber, setGeneratedInvoiceNumber] = useState('');
+  const [pendingSubmitData, setPendingSubmitData] = useState(null);
   const queryClient = useQueryClient();
 
   // Mutation to add job location to customer
@@ -90,6 +128,12 @@ export default function InvoiceForm({ invoice, onSubmit, onCancel }) {
     queryKey: ['products'],
     // CHANGED: api.entities.Product.list → api.get("/products")
     queryFn: () => api.get("/products"),
+    initialData: [],
+  });
+
+  const { data: invoices = [] } = useQuery({
+    queryKey: ['invoices'],
+    queryFn: () => api.get("/invoices?limit=10000"),
     initialData: [],
   });
 
@@ -187,10 +231,25 @@ export default function InvoiceForm({ invoice, onSubmit, onCancel }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const selectedLocation = jobLocations.find(loc => loc.address === formData.job_location);
+    // For new invoices, show confirmation modal first
+    if (!isEditing) {
+      const nextNumber = generateInvoiceNumber(invoices);
+      const lastNumbers = getLastInvoiceNumbers(invoices, 3);
+      
+      setGeneratedInvoiceNumber(nextNumber);
+      setPendingSubmitData(formData);
+      setShowNumberModal(true);
+      return;
+    }
+
+    await performSubmit(formData);
+  };
+
+  const performSubmit = async (data, customInvoiceNumber = null) => {
+    const selectedLocation = jobLocations.find(loc => loc.address === data.job_location);
     
     // Auto-save custom location if it doesn't exist
-    if (formData.job_location && formData.customer_id && selectedCustomer) {
+    if (data.job_location && data.customer_id && selectedCustomer) {
       const primaryAddress = [
         selectedCustomer.street,
         selectedCustomer.city,
@@ -203,18 +262,18 @@ export default function InvoiceForm({ invoice, onSubmit, onCancel }) {
         ...jobLocations.map(loc => loc.address)
       ].filter(Boolean);
       
-      const isNewCustomLocation = formData.job_location && 
-        !allExistingAddresses.includes(formData.job_location);
+      const isNewCustomLocation = data.job_location && 
+        !allExistingAddresses.includes(data.job_location);
       
       if (isNewCustomLocation) {
         try {
           const updatedLocations = [...jobLocations, {
             location_name: 'Custom Location',
-            address: formData.job_location,
+            address: data.job_location,
             date_added: new Date().toISOString().split('T')[0]
           }];
           // CHANGED: api.entities.Customer.update → api.put("/customers/:id")
-          await api.put(`/customers/${formData.customer_id}`, { 
+          await api.put(`/customers/${data.customer_id}`, { 
             job_locations: updatedLocations 
           });
           queryClient.invalidateQueries({ queryKey: ['customers'] });
@@ -225,20 +284,39 @@ export default function InvoiceForm({ invoice, onSubmit, onCancel }) {
     }
     
     const invoiceData = {
-      ...formData,
+      ...data,
       job_location_name: selectedLocation?.location_name || '',
       subtotal,
       tax_amount: taxAmount,
       total
     };
 
+    // Add custom invoice number if provided
+    if (customInvoiceNumber) {
+      invoiceData.invoice_number = customInvoiceNumber;
+    }
+
     // Submit the invoice
     await onSubmit(invoiceData);
     
     // Update quarterly sales tax tracker in background
-    if (!formData.tax_exempt && taxAmount > 0) {
+    if (!data.tax_exempt && taxAmount > 0) {
       updateCurrentQuarterTax().catch(console.error);
     }
+  };
+
+  const handleNumberConfirm = (confirmedNumber) => {
+    setShowNumberModal(false);
+    if (pendingSubmitData) {
+      performSubmit(pendingSubmitData, confirmedNumber);
+      setPendingSubmitData(null);
+    }
+  };
+
+  const handleNumberCancel = () => {
+    setShowNumberModal(false);
+    setPendingSubmitData(null);
+    setGeneratedInvoiceNumber('');
   };
 
   const isEditing = !!invoice?.invoice_number;
@@ -594,6 +672,18 @@ export default function InvoiceForm({ invoice, onSubmit, onCancel }) {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+
+          {/* Number Confirmation Modal */}
+          <NumberConfirmationModal
+            open={showNumberModal}
+            onOpenChange={setShowNumberModal}
+            documentType="invoice"
+            generatedNumber={generatedInvoiceNumber}
+            lastNumbers={getLastInvoiceNumbers(invoices, 3)}
+            allNumbers={getAllInvoiceNumbers(invoices)}
+            onConfirm={handleNumberConfirm}
+            onCancel={handleNumberCancel}
+          />
 
           {/* Totals */}
           <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 space-y-3">

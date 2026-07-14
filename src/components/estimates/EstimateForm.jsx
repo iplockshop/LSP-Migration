@@ -15,6 +15,7 @@ import CustomerCombobox from "../customers/CustomerCombobox";
 import AddLineItemModal from "../shared/forms/AddLineItemModal";
 import navigationService from "../shared/utils/navigationService";
 import { CurrencyInput } from "@/components/shared/ui/CurrencyInput";
+import NumberConfirmationModal from "../shared/ui/NumberConfirmationModal";
 
 function generateEstimateNumber(existingEstimates) {
   const START = 500;
@@ -29,6 +30,23 @@ function generateEstimateNumber(existingEstimates) {
 
   const max = numbers.length ? Math.max(...numbers) : START - 1;
   return `EST-${Math.max(max + 1, START)}`;
+}
+
+function getAllEstimateNumbers(estimates) {
+  return (estimates || [])
+    .filter(est => est.estimate_number && typeof est.estimate_number === 'string')
+    .map(est => est.estimate_number);
+}
+
+function getLastEstimateNumbers(estimates, count = 3) {
+  const sorted = [...(estimates || [])]
+    .filter(est => est.estimate_number && typeof est.estimate_number === 'string')
+    .sort((a, b) => {
+      const numA = parseInt(a.estimate_number.replace('EST-', ''), 10) || 0;
+      const numB = parseInt(b.estimate_number.replace('EST-', ''), 10) || 0;
+      return numB - numA;
+    });
+  return sorted.slice(0, count).map(est => est.estimate_number);
 }
 
 export default function EstimateForm({ estimate, onSubmit, onCancel }) {
@@ -77,6 +95,11 @@ export default function EstimateForm({ estimate, onSubmit, onCancel }) {
   // New job location modal
   const [showAddLocationModal, setShowAddLocationModal] = useState(false);
   const [newLocation, setNewLocation] = useState({ location_name: '', address: '' });
+
+  // Number confirmation modal state
+  const [showNumberModal, setShowNumberModal] = useState(false);
+  const [generatedEstimateNumber, setGeneratedEstimateNumber] = useState('');
+  const [pendingSubmitData, setPendingSubmitData] = useState(null);
 
   // -----------------------------
   // QUERIES
@@ -244,10 +267,26 @@ const selectedJobLocation =
   // -----------------------------
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+
+    // For new estimates, show confirmation modal first
+    if (!isEditing) {
+      const nextNumber = generateEstimateNumber(estimates);
+      const lastNumbers = getLastEstimateNumbers(estimates, 3);
+      
+      setGeneratedEstimateNumber(nextNumber);
+      setPendingSubmitData(formData);
+      setShowNumberModal(true);
+      return;
+    }
+
+    await performSubmit(formData);
+  };
+
+  const performSubmit = async (data, customEstimateNumber = null) => {
     const selectedLocation = selectedJobLocation;
 
     // Auto-save custom job location (same logic as invoices)
-    if (formData.job_location && formData.customer_id && selectedCustomer) {
+    if (data.job_location && data.customer_id && selectedCustomer) {
       const primaryAddress = [
         selectedCustomer.street,
         selectedCustomer.city,
@@ -261,8 +300,8 @@ const selectedJobLocation =
       ].filter(Boolean);
 
       const isNewCustomLocation =
-        formData.job_location &&
-        !allExistingAddresses.includes(formData.job_location);
+        data.job_location &&
+        !allExistingAddresses.includes(data.job_location);
 
       if (isNewCustomLocation) {
         try {
@@ -270,12 +309,12 @@ const selectedJobLocation =
             ...jobLocations,
             {
               location_name: 'Custom Location',
-              address: formData.job_location,
+              address: data.job_location,
               date_added: new Date().toISOString().split('T')[0]
             }
           ];
 
-          await api.put(`/customers/${formData.customer_id}`, {
+          await api.put(`/customers/${data.customer_id}`, {
             jobLocations: updatedLocations
           });
 
@@ -295,18 +334,20 @@ const estimateData = {
   ...restFormData,
  job_location:
   selectedLocation?.address ||
-  formData.customer_address ||
+  data.customer_address ||
   '',
 job_location_name:
   selectedLocation?.location_name || '',
 
-  items: formData.items || [],
+  items: data.items || [],
   subtotal,
   tax_amount: taxAmount,
   total
 };
-    // Generate estimate number ONLY when creating
-    if (!isEditing && !formData.estimate_number) {
+    // Add custom estimate number if provided
+    if (customEstimateNumber) {
+      estimateData.estimate_number = customEstimateNumber;
+    } else if (!isEditing && !data.estimate_number) {
       estimateData.estimate_number = generateEstimateNumber(estimates);
     }
 
@@ -332,6 +373,20 @@ job_location_name:
       console.error("Failed to delete estimate", error);
       alert(`Failed to delete estimate: ${error.message}`);
     }
+  };
+
+  const handleNumberConfirm = (confirmedNumber) => {
+    setShowNumberModal(false);
+    if (pendingSubmitData) {
+      performSubmit(pendingSubmitData, confirmedNumber);
+      setPendingSubmitData(null);
+    }
+  };
+
+  const handleNumberCancel = () => {
+    setShowNumberModal(false);
+    setPendingSubmitData(null);
+    setGeneratedEstimateNumber('');
   };
 
   const isEditing = !!estimate?.id;
@@ -705,6 +760,18 @@ job_location_name:
               </DialogFooter>
             </DialogContent>
           </Dialog>
+
+          {/* Number Confirmation Modal */}
+          <NumberConfirmationModal
+            open={showNumberModal}
+            onOpenChange={setShowNumberModal}
+            documentType="estimate"
+            generatedNumber={generatedEstimateNumber}
+            lastNumbers={getLastEstimateNumbers(estimates, 3)}
+            allNumbers={getAllEstimateNumbers(estimates)}
+            onConfirm={handleNumberConfirm}
+            onCancel={handleNumberCancel}
+          />
 
           {/* Totals */}
           <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 space-y-3">
