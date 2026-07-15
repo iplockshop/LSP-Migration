@@ -19,6 +19,7 @@ import EmailClientModal from "../components/shared/ui/EmailClientModal";
 import DocumentListToolbar from "../components/shared/ui/DocumentListToolbar";
 import SortableTableHeader from "../components/shared/ui/SortableTableHeader";
 import StatusDot from "../components/shared/ui/StatusDot";
+import PersistentModal from "../components/shared/ui/PersistentModal";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -736,7 +737,10 @@ const { data: appSettings } = useQuery({
       />}
 
       {showForm && (
-        <DesktopModalWrapper onClose={() => { setShowForm(false); setEditingEstimate(null); clearUrlParams(); }}>
+        <DesktopModalWrapper 
+          onClose={() => { setShowForm(false); setEditingEstimate(null); clearUrlParams(); }}
+          title={editingEstimate ? "Edit Estimate" : "Create Estimate"}
+        >
           <EstimateForm
             estimate={editingEstimate}
             onSubmit={handleSubmit}
@@ -885,73 +889,73 @@ const { data: appSettings } = useQuery({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!previewEstimate} onOpenChange={() => { setPreviewEstimate(null); setPdfReady(false); setShareLink(null); }}>
-        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Estimate Preview</DialogTitle>
-            <div className="flex flex-wrap gap-2 pt-4 border-t mt-2">
-              <Button variant="outline" size="sm" onClick={() => { handleEdit(previewEstimate); setPreviewEstimate(null); }}>
-                <Edit2 className="w-4 h-4 mr-2" /> Edit
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => { setPreviewEstimate(null); setPdfReady(false); setShareLink(null); }}>
-                <X className="w-4 h-4 mr-2" /> Close
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => openPDFInNewTab(previewEstimate, appSettings, 'estimate')} disabled={!appSettings}>
-                <Eye className="w-4 h-4 mr-2" /> View PDF
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => handleSaveAsPDF(previewEstimate)} disabled={!appSettings}>
-                <Download className="w-4 h-4 mr-2" /> Download PDF
-              </Button>
-              <Button size="sm" onClick={handleGenerateShareableLink} disabled={isGeneratingLink} className="bg-blue-600 hover:bg-blue-700">
-                {isGeneratingLink ? 'Generating...' : 'Share Link'}
-              </Button>
-              <Button 
-                size="sm" 
-                onClick={() => handleSendAutomatically(previewEstimate)} 
-                disabled={isSendingEmail}
-                className={`${preferredEmailMethod === 'automatic' ? 'bg-blue-700 ring-2 ring-blue-300' : 'bg-blue-600'} hover:bg-blue-700`}
-              >
-                <Send className="w-4 h-4 mr-2" /> {isSendingEmail ? 'Sending...' : 'Send Automatically'}
-              </Button>
-              <Button 
-                size="sm" 
-                onClick={() => handleOpenInEmailApp(previewEstimate)} 
-                variant="outline"
-                className={preferredEmailMethod === 'manual' ? 'ring-2 ring-blue-300' : ''}
-              >
-                <ExternalLink className="w-4 h-4 mr-2" /> Open Email App
-              </Button>
-              {previewEstimate?.status !== 'accepted' && (
-                <Button size="sm" onClick={() => { handleConvertToInvoice(previewEstimate); setPreviewEstimate(null); }} className="bg-green-600 hover:bg-green-700">
-                  <FileText className="w-4 h-4 mr-2" /> Convert to Invoice
-                </Button>
-              )}
-              <Button size="sm" onClick={() => { handleConvertToJob(previewEstimate); setPreviewEstimate(null); }} className="bg-blue-600 hover:bg-blue-700">
-                <Briefcase className="w-4 h-4 mr-2" /> Create Job
-              </Button>
+      <PersistentModal 
+        open={!!previewEstimate} 
+        onOpenChange={() => { setPreviewEstimate(null); setPdfReady(false); setShareLink(null); }}
+        title="Estimate Preview"
+        className="max-w-5xl max-h-[90vh] overflow-y-auto"
+      >
+        <div className="flex flex-wrap gap-2 pt-4 border-t mt-2">
+          <Button variant="outline" size="sm" onClick={() => { handleEdit(previewEstimate); setPreviewEstimate(null); }}>
+            <Edit2 className="w-4 h-4 mr-2" /> Edit
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => { setPreviewEstimate(null); setPdfReady(false); setShareLink(null); }}>
+            <X className="w-4 h-4 mr-2" /> Close
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => openPDFInNewTab(previewEstimate, appSettings, 'estimate')} disabled={!appSettings}>
+            <Eye className="w-4 h-4 mr-2" /> View PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => handleSaveAsPDF(previewEstimate)} disabled={!appSettings}>
+            <Download className="w-4 h-4 mr-2" /> Download PDF
+          </Button>
+          <Button size="sm" onClick={handleGenerateShareableLink} disabled={isGeneratingLink} className="bg-blue-600 hover:bg-blue-700">
+            {isGeneratingLink ? 'Generating...' : 'Share Link'}
+          </Button>
+          <Button 
+            size="sm" 
+            onClick={() => handleSendAutomatically(previewEstimate)} 
+            disabled={isSendingEmail}
+            className={`${preferredEmailMethod === 'automatic' ? 'bg-blue-700 ring-2 ring-blue-300' : 'bg-blue-600'} hover:bg-blue-700`}
+          >
+            <Send className="w-4 h-4 mr-2" /> {isSendingEmail ? 'Sending...' : 'Send Automatically'}
+          </Button>
+          <Button 
+            size="sm" 
+            onClick={() => handleOpenInEmailApp(previewEstimate)} 
+            variant="outline"
+            className={preferredEmailMethod === 'manual' ? 'ring-2 ring-blue-300' : ''}
+          >
+            <ExternalLink className="w-4 h-4 mr-2" /> Open Email App
+          </Button>
+          {previewEstimate?.status !== 'accepted' && (
+            <Button size="sm" onClick={() => { handleConvertToInvoice(previewEstimate); setPreviewEstimate(null); }} className="bg-green-600 hover:bg-green-700">
+              <FileText className="w-4 h-4 mr-2" /> Convert to Invoice
+            </Button>
+          )}
+          <Button size="sm" onClick={() => { handleConvertToJob(previewEstimate); setPreviewEstimate(null); }} className="bg-blue-600 hover:bg-blue-700">
+            <Briefcase className="w-4 h-4 mr-2" /> Create Job
+          </Button>
+        </div>
+        {shareLink && (
+          <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+            <p className="text-sm font-semibold text-green-900 mb-2">✅ Link Generated!</p>
+            <div className="flex gap-2">
+              <input type="text" value={shareLink} readOnly className="flex-1 px-3 py-1.5 border rounded bg-white text-sm" />
+              <Button variant="outline" size="sm" onClick={handleCopyLink}>Copy</Button>
             </div>
-            {shareLink && (
-              <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-sm font-semibold text-green-900 mb-2">✅ Link Generated!</p>
-                <div className="flex gap-2">
-                  <input type="text" value={shareLink} readOnly className="flex-1 px-3 py-1.5 border rounded bg-white text-sm" />
-                  <Button variant="outline" size="sm" onClick={handleCopyLink}>Copy</Button>
-                </div>
-              </div>
-            )}
-          </DialogHeader>
-          <div id="estimate-print-area">
-            {!appSettings ? (
-              <div className="p-8 text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
-                <p className="text-gray-600">Loading...</p>
-              </div>
-            ) : previewEstimate ? (
-              <EstimatePDF estimate={previewEstimate} />
-            ) : null}
           </div>
-        </DialogContent>
-      </Dialog>
+        )}
+        <div id="estimate-print-area">
+          {!appSettings ? (
+            <div className="p-8 text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
+              <p className="text-gray-600">Loading...</p>
+            </div>
+          ) : previewEstimate ? (
+            <EstimatePDF estimate={previewEstimate} />
+          ) : null}
+        </div>
+      </PersistentModal>
 
     </div>
   );

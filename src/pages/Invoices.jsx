@@ -20,6 +20,7 @@ import { updateCurrentQuarterTax } from "../components/utils/salesTaxTracker";
 import DocumentListToolbar from "../components/shared/ui/DocumentListToolbar";
 import SortableTableHeader from "../components/shared/ui/SortableTableHeader";
 import StatusDot from "../components/shared/ui/StatusDot";
+import PersistentModal from "../components/shared/ui/PersistentModal";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -709,7 +710,10 @@ const updateMutation = useMutation({
         />}
 
         {showForm && (
-        <DesktopModalWrapper onClose={() => { setShowForm(false); setEditingInvoice(null); clearUrlParams(); }}>
+        <DesktopModalWrapper 
+          onClose={() => { setShowForm(false); setEditingInvoice(null); clearUrlParams(); }}
+          title={editingInvoice ? "Edit Invoice" : "Create Invoice"}
+        >
           <InvoiceForm
             invoice={editingInvoice}
             onSubmit={handleSubmit}
@@ -903,10 +907,12 @@ const updateMutation = useMutation({
             </DialogContent>
           </Dialog>
 
-          <Dialog open={!!previewInvoice} onOpenChange={() => { setPreviewInvoice(null); setPdfReady(false); setShareLink(null); }}>
-        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Invoice Preview</DialogTitle>
+          <PersistentModal 
+            open={!!previewInvoice} 
+            onOpenChange={() => { setPreviewInvoice(null); setPdfReady(false); setShareLink(null); }}
+            title="Invoice Preview"
+            className="max-w-5xl max-h-[90vh] overflow-y-auto"
+          >
             <div className="flex flex-wrap gap-2 pt-4 border-t mt-2">
               <Button variant="outline" size="sm" onClick={() => { handleEdit(previewInvoice); setPreviewInvoice(null); }}>
                 <Edit2 className="w-4 h-4 mr-2" /> Edit
@@ -949,19 +955,17 @@ const updateMutation = useMutation({
                 </div>
               </div>
             )}
-          </DialogHeader>
-          <div id="invoice-print-area">
-            {!appSettings ? (
-              <div className="p-8 text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
-                <p className="text-gray-600">Loading...</p>
-              </div>
-            ) : previewInvoice ? (
-              <InvoicePDF invoice={previewInvoice} />
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+            <div id="invoice-print-area">
+              {!appSettings ? (
+                <div className="p-8 text-center">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
+                  <p className="text-gray-600">Loading...</p>
+                </div>
+              ) : previewInvoice ? (
+                <InvoicePDF invoice={previewInvoice} />
+              ) : null}
+            </div>
+          </PersistentModal>
     </div>
   );
 }
