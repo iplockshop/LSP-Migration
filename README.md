@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Base44 App
 
 
@@ -18,3 +19,6 @@ npm run build
 ```
 
 For more information and support, please contact Base44 support at app@base44.com.
+=======
+# LSP-Migration
+>>>>>>> 1480a67af060726973e5e1d2ae2323e9d9c4a414
