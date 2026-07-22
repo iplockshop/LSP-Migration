@@ -296,8 +296,8 @@ if (itemData.start_time && itemData.end_time) {
         ) : (
           filteredItems.map((item) => {
             const ItemIcon = getItemTypeIcon(item.task_type || 'general');
-            const totalOrderValue = item.order_subtasks?.reduce((sum, s) => sum + (s.cost || 0), 0) || 0;
-            const paidOrderCount = item.order_subtasks?.filter(s => s.paid).length || 0;
+            const totalOrderValue = Array.isArray(item.order_subtasks) ? item.order_subtasks.reduce((sum, s) => sum + (s.cost || 0), 0) : 0;
+            const paidOrderCount = Array.isArray(item.order_subtasks) ? item.order_subtasks.filter(s => s.paid).length : 0;
             
             return (
               <MobileCard 

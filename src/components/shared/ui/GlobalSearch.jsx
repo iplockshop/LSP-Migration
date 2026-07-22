@@ -30,26 +30,26 @@ export default function GlobalSearch() {
 // Fetch all data
 const { data: customers = [] } = useQuery({
   queryKey: ['customers'],
-  queryFn: () => api.get("/api/customers").then(res => res),
+  queryFn: () => api.get("/customers").then(data => Array.isArray(data) ? data : []),
   initialData: [],
 });
 
 const { data: invoices = [] } = useQuery({
   queryKey: ['invoices'],
-  queryFn: () => api.get("/api/invoices").then(res => res),
+  queryFn: () => api.get("/invoices").then(res => res),
   initialData: [],
 });
 
 // FIXED: changed queryKey AND api call
 const { data: estimates = [] } = useQuery({
   queryKey: ['estimates'],     // <-- FIXED HERE
-  queryFn: () => api.get("/api/estimates").then(res => res),  // <-- FIXED HERE
+  queryFn: () => api.get("/quotes").then(res => res),  // <-- FIXED HERE
   initialData: [],
 });
 
 const { data: jobs = [] } = useQuery({
   queryKey: ['jobs'],
-  queryFn: () => api.get("/api/jobs").then(res => res),
+  queryFn: () => api.get("/jobs").then(data => Array.isArray(data) ? data : []),
   initialData: [],
 });
 

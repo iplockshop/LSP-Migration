@@ -43,13 +43,13 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
 
   const { data: customers = [] } = useQuery({
     queryKey: ['customers'],
-    queryFn: () => api.get("/customers").then(res => res.data), // <-- updated
+    queryFn: () => api.get("/customers").then(data => Array.isArray(data) ? data : []),
     initialData: [],
   });
 
   const { data: jobs = [] } = useQuery({
     queryKey: ['jobs'],
-    queryFn: () => api.get("/jobs").then(res => res.data), // <-- updated
+    queryFn: () => api.get("/jobs").then(data => Array.isArray(data) ? data : []),
     initialData: [],
   });
 

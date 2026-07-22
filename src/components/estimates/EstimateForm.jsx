@@ -54,7 +54,7 @@ export default function EstimateForm({ estimate, onSubmit, onCancel }) {
     const { data: estimates = [] } = useQuery({
     queryKey: ['estimates'],
     queryFn: async () => {
-  const res = await api.get('/estimates?limit=10000');
+  const res = await api.get('/quotes?limit=10000');
   return Array.isArray(res) ? res : res?.data || [];
 },
 
@@ -106,7 +106,7 @@ export default function EstimateForm({ estimate, onSubmit, onCancel }) {
   // -----------------------------
   const { data: customers = [] } = useQuery({
     queryKey: ['customers'],
-    queryFn: () => api.get("/customers"),
+    queryFn: () => api.get("/customers").then(data => Array.isArray(data) ? data : []),
   });
 
   const { data: products = [] } = useQuery({

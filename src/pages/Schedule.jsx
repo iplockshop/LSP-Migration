@@ -157,7 +157,7 @@ useEffect(() => {
 
   const { data: jobs = [] } = useQuery({
     queryKey: ['jobs'],
-    queryFn: () => api.get('/jobs?sort=-scheduled_date'),
+    queryFn: () => api.get('/jobs?sort=-scheduled_date').then(data => Array.isArray(data) ? data : []),
     initialData: [],
   });
 

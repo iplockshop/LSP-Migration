@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Minus, Maximize2, X } from "lucide-react";
 
@@ -90,12 +90,12 @@ export default function PersistentModal({
 
       {/* Main Modal */}
       <Dialog open={open && !isMinimized} onOpenChange={handleOpenChange}>
-        <DialogContent 
-          className={className}
+        <DialogContent
+          className={`flex flex-col gap-0 overflow-hidden p-0 [&>button]:hidden ${className}`}
           onPointerDownOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
         >
-          <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <DialogHeader className="flex flex-row items-center justify-between space-y-0 border-b px-4 py-3">
             <DialogTitle className="text-xl font-semibold">{title}</DialogTitle>
             <div className="flex items-center gap-1">
               {showMinimizeButton && (
@@ -122,7 +122,12 @@ export default function PersistentModal({
               )}
             </div>
           </DialogHeader>
-          {children}
+          <DialogDescription className="sr-only">
+            {title ? `Preview and actions for ${title}` : "Document preview"}
+          </DialogDescription>
+          <div className="flex-1 min-h-0 overflow-auto p-4">
+            {children}
+          </div>
         </DialogContent>
       </Dialog>
     </>

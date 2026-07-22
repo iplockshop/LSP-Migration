@@ -7,7 +7,7 @@ import { format, startOfDay, startOfWeek, startOfMonth, startOfQuarter, startOfY
 import InvoiceForm from "../components/invoices/InvoiceForm";
 import InvoicePDF from "../components/invoices/InvoicePDF";
 import PaymentDialog from "../components/invoices/PaymentDialog";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useAppContext } from "@/components/shared/contexts/AppContext";
 import DesktopModalWrapper from "../components/ui/DesktopModalWrapper";
@@ -18,6 +18,7 @@ import { generateEmailHTML } from "../components/utils/generateEmailHTML";
 import EmailClientModal from "../components/shared/ui/EmailClientModal";
 import { updateCurrentQuarterTax } from "../components/utils/salesTaxTracker";
 import DocumentListToolbar from "../components/shared/ui/DocumentListToolbar";
+import { MobilePageContainer, MobileCard } from "../components/shared/ui/MobilePageContainer";
 import SortableTableHeader from "../components/shared/ui/SortableTableHeader";
 import StatusDot from "../components/shared/ui/StatusDot";
 import PersistentModal from "../components/shared/ui/PersistentModal";
@@ -93,7 +94,7 @@ export default function Invoices() {
 
   const { data: customers } = useQuery({
     queryKey: ['customers'],
-    queryFn: () => api.get("/customers"),
+    queryFn: () => api.get("/customers").then(data => Array.isArray(data) ? data : []),
     initialData: [],
   });
 
@@ -124,7 +125,7 @@ export default function Invoices() {
           setEditingInvoice(invoice);
           setShowForm(true);
         } else {
-          setPreviewInvoice(invoice);
+          handlePreviewInvoice(invoice);
         }
         setUrlProcessed(true);
       }
@@ -145,6 +146,20 @@ export default function Invoices() {
       }
     }
   }, [invoiceIdFromUrl, actionFromUrl, customerIdFromUrl, invoices, customers, pendingInvoiceData, setPendingInvoiceData, urlProcessed]);
+
+  const handlePreviewInvoice = async (invoice) => {
+    if (!invoice?.id) {
+      setPreviewInvoice(invoice);
+      return;
+    }
+    try {
+      const fullInvoice = await api.get(`/invoices/${invoice.id}`);
+      setPreviewInvoice(fullInvoice?.data || fullInvoice);
+    } catch (err) {
+      console.error("Failed to fetch full invoice:", err);
+      setPreviewInvoice(invoice);
+    }
+  };
 
   useEffect(() => {
     if (previewInvoice && appSettings) {
@@ -665,12 +680,9 @@ const updateMutation = useMutation({
     );
   }
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-  const hideList = isMobile && showForm;
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      {!hideList && <DocumentListToolbar
+    <MobilePageContainer>
+      <DocumentListToolbar
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
         searchPlaceholder="Search invoices, amounts (>100), status..."
@@ -707,7 +719,7 @@ const updateMutation = useMutation({
         onTabChange={setActiveTab}
         onNewClick={() => { setEditingInvoice(null); setShowForm(true); }}
         newButtonText="New Invoice"
-        />}
+        />
 
         {showForm && (
         <DesktopModalWrapper 
@@ -722,12 +734,9 @@ const updateMutation = useMutation({
         </DesktopModalWrapper>
       )}
 
-      {/* Scrollable table container - height accounts for header (64px) + toolbar (~52px) + bottom nav on mobile (~64px) */}
-      {!hideList && <div className="px-4 pb-4">
-        <div 
-          className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-auto"
-          style={{ maxHeight: 'calc(100vh - 200px)' }}
-        >
+      {/* Table container - Desktop */}
+      <div className="hidden md:block px-4 pb-4">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-auto">
           <table className="w-full">
             {/* Sticky table header */}
             <thead className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
@@ -767,7 +776,7 @@ const updateMutation = useMutation({
                       hover:bg-blue-50/50 transition-colors group cursor-pointer
                     `}
                     style={{ height: '48px' }}
-                    onClick={() => setPreviewInvoice(invoice)}
+                    onClick={() => handlePreviewInvoice(invoice)}
                   >
                     <TableCell className="py-2 px-3 text-[13px] text-gray-600">
                       {format(new Date(invoice.date), 'M/d/yy')}
@@ -812,7 +821,7 @@ const updateMutation = useMutation({
                     </TableCell>
                     <TableCell className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setPreviewInvoice(invoice)}>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => handlePreviewInvoice(invoice)}>
                           <Eye className="w-3.5 h-3.5 text-gray-500" />
                         </Button>
                         <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => handleEdit(invoice)}>
@@ -856,7 +865,53 @@ const updateMutation = useMutation({
             </tbody>
             </table>
             </div>
-            </div>}
+            </div>
+
+      {/* Mobile card view */}
+      <div className="px-4 pb-4 space-y-3 mobile-cards-container md:hidden">
+          {filteredAndSortedInvoices.map((invoice) => {
+            const amountPaid = invoice.amount_paid || 0;
+            const balance = (invoice.total || 0) - amountPaid;
+            const isFullyPaid = balance <= 0;
+            return (
+              <MobileCard
+                key={invoice.id}
+                onClick={() => handlePreviewInvoice(invoice)}
+                className="border-l-4 border-l-blue-500"
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <p className="font-semibold text-gray-900">{invoice.invoice_number}</p>
+                    <p className="text-sm text-gray-600">{invoice.customer_name}</p>
+                  </div>
+                  <StatusDot status={invoice.status} />
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-500">{format(new Date(invoice.date), 'M/d/yy')}</span>
+                  <span className="font-semibold text-gray-900">${invoice.total?.toFixed(2)}</span>
+                </div>
+                <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+                  <Button variant="ghost" size="sm" className="flex-1 h-8" onClick={(e) => { e.stopPropagation(); handlePreviewInvoice(invoice); }}>
+                    <Eye className="w-4 h-4 mr-1" /> View
+                  </Button>
+                  <Button variant="ghost" size="sm" className="flex-1 h-8" onClick={(e) => { e.stopPropagation(); handleEdit(invoice); }}>
+                    <Edit2 className="w-4 h-4 mr-1" /> Edit
+                  </Button>
+                  {!isFullyPaid && (
+                    <Button variant="ghost" size="sm" className="flex-1 h-8" onClick={(e) => { e.stopPropagation(); setPaymentInvoice(invoice); }}>
+                      <DollarSign className="w-4 h-4 mr-1" /> Pay
+                    </Button>
+                  )}
+                </div>
+              </MobileCard>
+            );
+          })}
+          {filteredAndSortedInvoices.length === 0 && (
+            <div className="text-center py-12 text-gray-500">
+              No invoices found
+            </div>
+          )}
+        </div>
 
       <PaymentDialog
         invoice={paymentInvoice}
@@ -886,6 +941,9 @@ const updateMutation = useMutation({
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Sending Failed</DialogTitle>
+                <DialogDescription className="sr-only">
+                  Fallback option for sending the email through your own app.
+                </DialogDescription>
               </DialogHeader>
               <p className="text-gray-600 mb-4">
                 Would you like to send using your own email app instead?
@@ -907,11 +965,11 @@ const updateMutation = useMutation({
             </DialogContent>
           </Dialog>
 
-          <PersistentModal 
-            open={!!previewInvoice} 
+          <PersistentModal
+            open={!!previewInvoice}
             onOpenChange={() => { setPreviewInvoice(null); setPdfReady(false); setShareLink(null); }}
             title="Invoice Preview"
-            className="max-w-5xl max-h-[90vh] overflow-y-auto"
+            className="max-w-5xl max-h-[90vh]"
           >
             <div className="flex flex-wrap gap-2 pt-4 border-t mt-2">
               <Button variant="outline" size="sm" onClick={() => { handleEdit(previewInvoice); setPreviewInvoice(null); }}>
@@ -966,6 +1024,6 @@ const updateMutation = useMutation({
               ) : null}
             </div>
           </PersistentModal>
-    </div>
+    </MobilePageContainer>
   );
 }

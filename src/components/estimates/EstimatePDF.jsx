@@ -3,7 +3,63 @@ import { api } from "@/api/apiClient";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
-export default function EstimatePDF({ estimate }) {
+function normalizeEstimate(raw) {
+  if (!raw) return raw;
+
+  const customer = raw.customer || {};
+  const customerName =
+    raw.customer_name ||
+    customer.payee ||
+    `${customer.first_name || ""} ${customer.last_name || ""}`.trim() ||
+    "N/A";
+  const customerAddress =
+    raw.customer_address ||
+    [customer.street, customer.city, customer.state, customer.zip]
+      .filter(Boolean)
+      .join(", ") ||
+    "";
+  const customerPhone =
+    raw.customer_phone || customer.work_phone || customer.mobile_phone || "";
+  const customerEmail = raw.customer_email || customer.email || "";
+
+  const items = raw.items || raw.line_items || raw.services || [];
+  const normalizedItems = items.map((item) => {
+    const rawItem = item || {};
+    const quantity = rawItem.quantity || rawItem.qty || 1;
+    const unitPrice =
+      rawItem.unit_price || rawItem.price || rawItem.rate || 0;
+    return {
+      product_name:
+        rawItem.product_name ||
+        rawItem.name ||
+        rawItem.item_name ||
+        rawItem.description ||
+        "N/A",
+      description: rawItem.description || rawItem.note || "",
+      quantity,
+      unit_price: unitPrice,
+      total:
+        rawItem.total ||
+        rawItem.amount ||
+        rawItem.line_total ||
+        quantity * unitPrice,
+    };
+  });
+
+  return {
+    ...raw,
+    estimate_number: raw.estimate_number || raw.quote_number,
+    quote_number: raw.quote_number || raw.estimate_number,
+    customer_name: customerName,
+    customer_address: customerAddress,
+    customer_phone: customerPhone,
+    customer_email: customerEmail,
+    items: normalizedItems,
+  };
+}
+
+export default function EstimatePDF({ estimate: rawEstimate }) {
+  const estimate = normalizeEstimate(rawEstimate);
   const { data: appSettings } = useQuery({
     queryKey: ["app-settings"],
     queryFn: async () => {
@@ -303,7 +359,7 @@ export default function EstimatePDF({ estimate }) {
               </td>
             </tr>
           ) : (
-            (estimate.items || []).map((item, index) => (
+            (estimate.items || estimate.line_items || []).map((item, index) => (
               <tr key={index}>
                 <td
                   style={{

@@ -38,7 +38,7 @@ export default function Expenses() {
 
   const { data: jobs } = useQuery({
     queryKey: ['jobs'],
-    queryFn: () => api.get("/jobs"),
+    queryFn: () => api.get("/jobs").then(data => Array.isArray(data) ? data : []),
     initialData: [],
   });
 

@@ -51,7 +51,10 @@ export const JobModule = () => {
   // 🔥 REPLACED base44.entities.Customer.list()
   const { data: customers } = useQuery({
     queryKey: ['customers'],
-    queryFn: async () => await api.get("/customers"),
+    queryFn: async () => {
+      const data = await api.get("/customers");
+      return Array.isArray(data) ? data : [];
+    },
     initialData: [],
   });
 

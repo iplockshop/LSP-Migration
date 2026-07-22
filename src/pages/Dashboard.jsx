@@ -66,7 +66,7 @@ export default function Dashboard() {
 
   const { data: jobs, isLoading: jobsLoading } = useQuery({
     queryKey: ['jobs'],
-    queryFn: () => api.get("/jobs?sort=-created_date"),
+    queryFn: () => api.get("/jobs?sort=-created_date").then(data => Array.isArray(data) ? data : []),
     initialData: [],
   });
 
@@ -84,13 +84,13 @@ const { data: scheduleEntries, isLoading: scheduleLoading } = useQuery({
 
 const { data: customers } = useQuery({
   queryKey: ['customers'],
-  queryFn: () => api.get("/customers"),
+  queryFn: () => api.get("/customers").then(data => Array.isArray(data) ? data : []),
   initialData: [],
 });
 
 const { data: estimates, isLoading: estimatesLoading } = useQuery({
   queryKey: ['quotes'],
-  queryFn: () => api.get("/estimates?sort=-date"),
+  queryFn: () => api.get("/quotes?sort=-date"),
   initialData: [],
 });
 

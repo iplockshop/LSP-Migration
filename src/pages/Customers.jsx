@@ -87,7 +87,7 @@ const { data: user } = useQuery({
 
  const { data: customers = [], isLoading } = useQuery({
   queryKey: ['customers'],
-  queryFn: () => api.get("/customers"),
+  queryFn: () => api.get("/customers").then(data => Array.isArray(data) ? data : []),
 });
 
 
