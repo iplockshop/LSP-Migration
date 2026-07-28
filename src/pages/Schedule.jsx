@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { api } from "@/api/apiClient"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, addDays, isToday, isSameDay, parseISO, setHours, setMinutes, addHours, addMinutes, startOfDay, differenceInMinutes } from "date-fns";
@@ -31,11 +31,15 @@ export default function Schedule() {
   const [deleteEntry, setDeleteEntry] = useState(null);
   const [notificationPermission, setNotificationPermission] = useState('default');
   const [prefilledDateTime, setPrefilledDateTime] = useState(null);
-  const [daysVisible, setDaysVisible] = useState(8);
-  
+  const [daysVisible, setDaysVisible] = useState(typeof window !== 'undefined' ? (window.innerWidth < 768 ? 3 : 8) : 8);
+  const [dayWidth, setDayWidth] = useState(null);
+
   const headerScrollRef = useRef(null);
   const bodyScrollRef = useRef(null);
+  const headerAreaRef = useRef(null);
+  const bodyAreaRef = useRef(null);
   const scrollIntervalRef = useRef(null);
+  const initialScrollDoneRef = useRef(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -46,8 +50,8 @@ export default function Schedule() {
   const zoomIn = () => setDaysVisible(prev => Math.max(prev - 1, 1));
 
   const startScrolling = (direction) => {
-    const bodyEl = bodyScrollRef.current?.querySelector('.day-body-scroll-area');
-    const headerEl = headerScrollRef.current?.querySelector('.day-header-scroll-area');
+    const bodyEl = bodyAreaRef.current;
+    const headerEl = headerAreaRef.current;
     if (!bodyEl || !headerEl) return;
 
     stopScrolling();
@@ -84,8 +88,8 @@ useEffect(() => {
 
   // Sync horizontal scroll between header and body
   useEffect(() => {
-    const headerEl = headerScrollRef.current?.querySelector('.day-header-scroll-area');
-    const bodyEl = bodyScrollRef.current?.querySelector('.day-body-scroll-area');
+    const headerEl = headerAreaRef.current;
+    const bodyEl = bodyAreaRef.current;
     if (!headerEl || !bodyEl) return;
 
     let isTouching = false;
@@ -131,23 +135,44 @@ useEffect(() => {
     };
   }, []);
 
+  const measureDayWidth = () => {
+    if (!headerAreaRef.current) return;
+    const w = headerAreaRef.current.clientWidth / daysVisible;
+    setDayWidth(w);
+    return w;
+  };
+
+  // Measure day width after mount and whenever daysVisible changes
+  useLayoutEffect(() => {
+    measureDayWidth();
+  }, [daysVisible]);
+
+  useEffect(() => {
+    const handleResize = () => measureDayWidth();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [daysVisible]);
+
   // Scroll to center today on mount
   useEffect(() => {
-    const bodyScrollableEl = bodyScrollRef.current?.querySelector('.day-body-scroll-area');
-    const headerScrollableEl = headerScrollRef.current?.querySelector('.day-header-scroll-area');
+    if (initialScrollDoneRef.current) return;
+    if (dayWidth === null) return;
+
+    const bodyScrollableEl = bodyAreaRef.current;
+    const headerScrollableEl = headerAreaRef.current;
 
     if (bodyScrollableEl) {
       const todayIndex = days.findIndex(day => isToday(day));
       if (todayIndex !== -1) {
-        const dayWidth = window.innerWidth / daysVisible;
         const scrollPosition = Math.max(0, dayWidth * (todayIndex - (daysVisible / 2)));
         bodyScrollableEl.scrollLeft = scrollPosition;
         if (headerScrollableEl) {
           headerScrollableEl.scrollLeft = scrollPosition;
         }
+        initialScrollDoneRef.current = true;
       }
     }
-  }, []);
+  }, [dayWidth, daysVisible]);
 
     const { data: scheduleEntries = [] } = useQuery({
     queryKey: ['schedule-entries'],
@@ -394,14 +419,14 @@ useEffect(() => {
   };
 
   const scrollToToday = () => {
-    const bodyScrollableEl = bodyScrollRef.current?.querySelector('.day-body-scroll-area');
-    const headerScrollableEl = headerScrollRef.current?.querySelector('.day-header-scroll-area');
+    const bodyScrollableEl = bodyAreaRef.current;
+    const headerScrollableEl = headerAreaRef.current;
 
     if (bodyScrollableEl) {
       const todayIndex = days.findIndex(day => isToday(day));
       if (todayIndex !== -1) {
-        const dayWidth = window.innerWidth / daysVisible;
-        const scrollPosition = Math.max(0, dayWidth * (todayIndex - (daysVisible / 2)));
+        const dw = dayWidth || headerScrollableEl?.clientWidth / daysVisible || window.innerWidth / daysVisible;
+        const scrollPosition = Math.max(0, dw * (todayIndex - (daysVisible / 2)));
         bodyScrollableEl.scrollTo({
           left: scrollPosition,
           behavior: 'smooth'
@@ -430,14 +455,6 @@ useEffect(() => {
     return 'bg-blue-100 border-blue-500';
   };
 
-  // Calculate day width based on screen size and zoom level
-  const getDayWidth = () => {
-    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
-      return `${100 / daysVisible}vw`;
-    }
-    return '25vw';
-  };
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -447,58 +464,53 @@ useEffect(() => {
   }
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="schedule-container min-h-screen bg-white flex flex-col">
       {/* Red Schedule Header - Below Global Navigation */}
-      <div className="fixed top-16 left-0 right-0 z-40 bg-red-600 text-white shadow-md">
-        <div className="flex items-center justify-between px-4 py-4">
-          <div className="flex-1 flex items-center justify-center">
-            {/* Mobile title */}
-            <h1 className="text-xl font-bold md:hidden">Schedule</h1>
-            {/* Desktop title with zoom controls */}
-            <div className="hidden md:flex items-center gap-3">
-              <button
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 text-white rounded-full flex items-center justify-center"
-                onMouseDown={() => startScrolling(-1)}
-                onMouseUp={stopScrolling}
-                onMouseLeave={stopScrolling}
-                onTouchStart={() => startScrolling(-1)}
-                onTouchEnd={stopScrolling}
-              >
-                ←
-              </button>
-              <button 
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 text-white rounded-full flex items-center justify-center font-bold"
-                onClick={zoomIn}
-              >
-                –
-              </button>
-              <h1 className="text-xl font-bold">Schedule</h1>
-              <button 
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 text-white rounded-full flex items-center justify-center font-bold"
-                onClick={zoomOut}
-              >
-                +
-              </button>
-              <button
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 text-white rounded-full flex items-center justify-center"
-                onMouseDown={() => startScrolling(1)}
-                onMouseUp={stopScrolling}
-                onMouseLeave={stopScrolling}
-                onTouchStart={() => startScrolling(1)}
-                onTouchEnd={stopScrolling}
-              >
-                →
-              </button>
-            </div>
+      <div className="fixed top-16 left-0 right-0 z-40 bg-red-600 text-white shadow-md h-16">
+        <div className="flex items-center justify-between h-full px-2 md:px-4">
+          <div className="flex items-center gap-1 md:gap-3">
+            <button
+              className="w-8 h-8 md:w-10 md:h-10 bg-white/20 hover:bg-white/30 text-white rounded-full flex items-center justify-center"
+              onMouseDown={() => startScrolling(-1)}
+              onMouseUp={stopScrolling}
+              onMouseLeave={stopScrolling}
+              onTouchStart={() => startScrolling(-1)}
+              onTouchEnd={stopScrolling}
+            >
+              ←
+            </button>
+            <button
+              className="w-8 h-8 md:w-10 md:h-10 bg-white/20 hover:bg-white/30 text-white rounded-full flex items-center justify-center font-bold"
+              onClick={zoomIn}
+            >
+              –
+            </button>
           </div>
-          <div className="absolute right-4 flex items-center gap-2">
+          <h1 className="text-lg md:text-xl font-bold">Schedule</h1>
+          <div className="flex items-center gap-1 md:gap-3">
+            <button
+              className="w-8 h-8 md:w-10 md:h-10 bg-white/20 hover:bg-white/30 text-white rounded-full flex items-center justify-center font-bold"
+              onClick={zoomOut}
+            >
+              +
+            </button>
+            <button
+              className="w-8 h-8 md:w-10 md:h-10 bg-white/20 hover:bg-white/30 text-white rounded-full flex items-center justify-center"
+              onMouseDown={() => startScrolling(1)}
+              onMouseUp={stopScrolling}
+              onMouseLeave={stopScrolling}
+              onTouchStart={() => startScrolling(1)}
+              onTouchEnd={stopScrolling}
+            >
+              →
+            </button>
             <button
               onClick={scrollToToday}
-              className="px-3 py-1.5 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium transition-colors"
+              className="px-2 md:px-3 py-1 md:py-1.5 bg-white/20 hover:bg-white/30 rounded-lg text-xs md:text-sm font-medium transition-colors"
             >
               Today
             </button>
-            <button 
+            <button
               onClick={() => {
                 if (notificationPermission !== 'granted') {
                   Notification.requestPermission().then(permission => {
@@ -509,9 +521,9 @@ useEffect(() => {
                   });
                 }
               }}
-              className="p-2 rounded-lg hover:bg-red-700 transition-colors relative"
+              className="p-1.5 md:p-2 rounded-lg hover:bg-red-700 transition-colors relative"
             >
-              <Bell className="w-5 h-5" />
+              <Bell className="w-4 h-4 md:w-5 md:h-5" />
               {notificationPermission === 'granted' && (
                 <span className="absolute top-1 right-1 w-2 h-2 bg-green-400 rounded-full"></span>
               )}
@@ -531,23 +543,18 @@ useEffect(() => {
           <div className="flex-shrink-0 w-14 bg-gray-100 border-r border-gray-200"></div>
           
           {/* Days header - scrollable horizontally */}
-          <div className="flex-1 overflow-x-auto overflow-y-hidden scrollbar-hide day-header-scroll-area" style={{ WebkitOverflowScrolling: 'touch' }}>
-            <div className="inline-flex h-full" style={{ minWidth: '100%' }}>
+          <div ref={headerAreaRef} className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden scrollbar-hide day-header-scroll-area" style={{ WebkitOverflowScrolling: 'touch' }}>
+            <div className="flex h-full" style={{ minWidth: '100%' }}>
               {days.map((day) => {
                 const isCurrentDay = isToday(day);
                 const allDayEntries = getAllDayEntries(day);
                 const dateStr = format(day, 'yyyy-MM-dd');
-                const dayWidth = getDayWidth();
 
                 return (
                   <div
                     key={dateStr}
-                    className="inline-block h-full border-r border-gray-200"
-                    style={{ 
-                      width: dayWidth,
-                      minWidth: dayWidth,
-                      maxWidth: dayWidth
-                    }}
+                    className="flex flex-col h-full border-r border-gray-200"
+                    style={{ width: dayWidth, minWidth: dayWidth, maxWidth: dayWidth }}
                   >
                     <div className={`px-1 py-3 text-center ${
                       isCurrentDay ? 'bg-red-600 text-white' : 'bg-gray-50 text-gray-900'
@@ -613,21 +620,16 @@ useEffect(() => {
           </div>
 
           {/* Calendar Grid - Scrollable horizontally */}
-          <div className="flex-1 overflow-x-auto scrollbar-hide day-body-scroll-area" style={{ WebkitOverflowScrolling: 'touch' }}>
-            <div className="inline-flex" style={{ minWidth: '100%' }}>
+          <div ref={bodyAreaRef} className="flex-1 min-w-0 overflow-x-auto scrollbar-hide day-body-scroll-area" style={{ WebkitOverflowScrolling: 'touch' }}>
+            <div className="flex" style={{ minWidth: '100%' }}>
               {days.map((day) => {
                 const dateStr = format(day, 'yyyy-MM-dd');
-                const dayWidth = getDayWidth();
 
                 return (
                   <div
                     key={dateStr}
-                    className="inline-block border-r border-gray-200"
-                    style={{ 
-                      width: dayWidth,
-                      minWidth: dayWidth,
-                      maxWidth: dayWidth
-                    }}
+                    className="flex flex-col min-h-full border-r border-gray-200"
+                    style={{ width: dayWidth, minWidth: dayWidth, maxWidth: dayWidth }}
                   >
                     {timeSlots.map((slot) => {
                       const slotEntries = getEntriesStartingInSlot(day, slot.hour);

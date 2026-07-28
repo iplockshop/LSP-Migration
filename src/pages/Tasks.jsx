@@ -20,6 +20,19 @@ import { useLocation } from "react-router-dom";
 import navigationService from '../components/shared/utils/navigationService';
 import { BottomSheet } from "../components/shared/ui/BottomSheet";
 
+const parseOrderSubtasks = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+};
+
 export default function Tasks() {
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -81,7 +94,8 @@ if (itemData.start_time && itemData.end_time) {
 }
       
       if (itemData.task_type === 'order' && itemData.order_subtasks) {
-        for (const subtask of itemData.order_subtasks) {
+        const orderSubtasks = parseOrderSubtasks(itemData.order_subtasks);
+        for (const subtask of orderSubtasks) {
           if (subtask.paid && !subtask.expense_id) {
             try {
                     const expense = await api.post('/expenses', {
@@ -106,7 +120,7 @@ if (itemData.start_time && itemData.end_time) {
         
         await api.put(`/calendar-items/${item.id}`, {
           ...item,
-          order_subtasks: itemData.order_subtasks
+          order_subtasks: orderSubtasks
         });
       }
       
@@ -128,7 +142,9 @@ if (itemData.start_time && itemData.end_time) {
   const updateItemMutation = useMutation({
     mutationFn: async ({ id, data }) => {
       if (data.task_type === 'order' && data.order_subtasks) {
-        for (const subtask of data.order_subtasks) {
+        const orderSubtasks = parseOrderSubtasks(data.order_subtasks);
+        data.order_subtasks = orderSubtasks;
+        for (const subtask of orderSubtasks) {
           if (subtask.paid && !subtask.expense_id) {
             try {
               const expense = await api.post('/expenses', {
@@ -299,8 +315,9 @@ if (itemData.start_time && itemData.end_time) {
         ) : (
           filteredItems.map((item) => {
             const ItemIcon = getItemTypeIcon(item.task_type || 'general');
-            const totalOrderValue = Array.isArray(item.order_subtasks) ? item.order_subtasks.reduce((sum, s) => sum + (s.cost || 0), 0) : 0;
-            const paidOrderCount = Array.isArray(item.order_subtasks) ? item.order_subtasks.filter(s => s.paid).length : 0;
+            const orderSubtasks = parseOrderSubtasks(item.order_subtasks);
+            const totalOrderValue = orderSubtasks.reduce((sum, s) => sum + (s.cost || 0), 0);
+            const paidOrderCount = orderSubtasks.filter(s => s.paid).length;
             
             return (
               <MobileCard 
@@ -364,11 +381,11 @@ if (itemData.start_time && itemData.end_time) {
                     </div>
                   </div>
 
-                  {item.task_type === 'order' && item.order_subtasks && item.order_subtasks.length > 0 && (
+                  {item.task_type === 'order' && orderSubtasks.length > 0 && (
                     <div className="mt-3 pt-3 border-t border-gray-200">
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-gray-600">
-                          📦 {item.order_subtasks.length} item(s)
+                          📦 {orderSubtasks.length} item(s)
                         </span>
                         <span className="font-semibold text-purple-600">
                           ${totalOrderValue.toFixed(2)}
@@ -376,7 +393,7 @@ if (itemData.start_time && itemData.end_time) {
                       </div>
                       {paidOrderCount > 0 && (
                         <div className="mt-1 text-xs text-green-600">
-                          ✅ {paidOrderCount} of {item.order_subtasks.length} items paid
+                          ✅ {paidOrderCount} of {orderSubtasks.length} items paid
                         </div>
                       )}
                     </div>

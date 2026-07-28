@@ -24,6 +24,19 @@ import { PhoneInput } from "@/components/shared/ui/PhoneInput";
 import DashboardDesktop from "../components/desktop/DashboardDesktop";
 import { calculateDashboardMetrics } from "@/utils/dashboardMetrics";
 
+const parseOrderSubtasks = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+};
+
 export default function Dashboard() {
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1024);
     useEffect(() => {
@@ -231,8 +244,9 @@ const createJobMutation = useMutation({
         break;
       case 'delayed':
         filtered = filtered.filter(o => {
-          if (!o.order_subtasks || o.order_subtasks.length === 0) return false;
-          return o.order_subtasks.some(st => st.status === 'ordered' && st.expected_delivery_date && new Date(st.expected_delivery_date) < new Date());
+          const subtasks = parseOrderSubtasks(o.order_subtasks);
+          if (subtasks.length === 0) return false;
+          return subtasks.some(st => st.status === 'ordered' && st.expected_delivery_date && new Date(st.expected_delivery_date) < new Date());
         });
         break;
       case 'received':

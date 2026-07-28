@@ -20,9 +20,22 @@ import CustomerCombobox from "../customers/CustomerCombobox";
 import { format, addHours } from "date-fns";
 import { CurrencyInput } from "@/components/shared/ui/CurrencyInput";
 
+const parseOrderSubtasks = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+};
+
 export default function TaskForm({ task, onSubmit, onCancel }) {
   const { error } = useToast();
-  
+
   const [formData, setFormData] = useState({
     title: '',
     task_type: 'general',
@@ -70,7 +83,7 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
         due_date: task.due_date || '',
         priority: task.priority || 'medium',
         notes: task.notes || '',
-        order_subtasks: task.order_subtasks || []
+        order_subtasks: parseOrderSubtasks(task.order_subtasks)
       });
     }
   }, [task]);
@@ -131,7 +144,7 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
     setFormData(prev => ({
       ...prev,
       order_subtasks: [
-        ...prev.order_subtasks,
+        ...parseOrderSubtasks(prev.order_subtasks),
         {
           item_name: '',
           vendor: '',
@@ -149,14 +162,14 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
   const handleRemoveOrderSubtask = (index) => {
     setFormData(prev => ({
       ...prev,
-      order_subtasks: prev.order_subtasks.filter((_, i) => i !== index)
+      order_subtasks: parseOrderSubtasks(prev.order_subtasks).filter((_, i) => i !== index)
     }));
   };
 
   const handleUpdateOrderSubtask = (index, field, value) => {
     setFormData(prev => ({
       ...prev,
-      order_subtasks: prev.order_subtasks.map((subtask, i) => 
+      order_subtasks: parseOrderSubtasks(prev.order_subtasks).map((subtask, i) =>
         i === index ? { ...subtask, [field]: value } : subtask
       )
     }));
@@ -186,14 +199,16 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
       }
     }
 
-    if (formData.task_type === 'order' && formData.order_subtasks.length === 0) {
+    const orderSubtasks = parseOrderSubtasks(formData.order_subtasks);
+
+    if (formData.task_type === 'order' && orderSubtasks.length === 0) {
       error('Please add at least one order item');
       return;
     }
 
     if (formData.task_type === 'order') {
-      for (let i = 0; i < formData.order_subtasks.length; i++) {
-        const subtask = formData.order_subtasks[i];
+      for (let i = 0; i < orderSubtasks.length; i++) {
+        const subtask = orderSubtasks[i];
         // Ensure cost is a number before checking
         const parsedCost = parseFloat(subtask.cost);
         if (!subtask.item_name || !subtask.vendor || isNaN(parsedCost) || parsedCost <= 0) {
@@ -204,7 +219,7 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
     }
 
     // Convert datetime-local to ISO strings
-    const submitData = { ...formData };
+    const submitData = { ...formData, order_subtasks: orderSubtasks };
     if (submitData.start_time) {
       submitData.start_time = new Date(submitData.start_time).toISOString();
     }
@@ -228,6 +243,8 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
   const filteredJobs = jobs.filter(j => 
     !formData.customer_id || j.customer_id === formData.customer_id
   );
+
+  const orderSubtasks = parseOrderSubtasks(formData.order_subtasks);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -442,7 +459,7 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
             </Button>
           </div>
 
-          {formData.order_subtasks.length === 0 ? (
+          {orderSubtasks.length === 0 ? (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
               <Package className="w-12 h-12 text-blue-400 mx-auto mb-3" />
               <p className="text-blue-800 font-medium mb-2">No order items yet</p>
@@ -461,7 +478,7 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
             </div>
           ) : (
             <div className="space-y-4">
-              {formData.order_subtasks.map((subtask, index) => (
+              {orderSubtasks.map((subtask, index) => (
                 <Card key={index} className="border-l-4 border-blue-500">
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
@@ -610,16 +627,16 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
             </div>
           )}
 
-          {formData.order_subtasks.length > 0 && (
+          {orderSubtasks.length > 0 && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="flex items-start gap-2">
                 <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-medium text-blue-800">
-                    Total Order Value: ${formData.order_subtasks.reduce((sum, s) => sum + (parseFloat(s.cost) || 0), 0).toFixed(2)}
+                    Total Order Value: ${orderSubtasks.reduce((sum, s) => sum + (parseFloat(s.cost) || 0), 0).toFixed(2)}
                   </p>
                   <p className="text-xs text-blue-600 mt-1">
-                    {formData.order_subtasks.filter(s => s.paid).length} of {formData.order_subtasks.length} items marked as paid
+                    {orderSubtasks.filter(s => s.paid).length} of {orderSubtasks.length} items marked as paid
                   </p>
                 </div>
               </div>

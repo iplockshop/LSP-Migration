@@ -335,4 +335,18 @@ button:focus-visible {
   .flex, .flex-row {
     flex-wrap: wrap !important;
   }
+
+  /* Schedule page: undo nuke for calendar scroll areas and keep rows from wrapping */
+  .schedule-container .flex {
+    flex-wrap: nowrap !important;
+  }
+
+  div.day-header-scroll-area.overflow-x-auto,
+  div.day-body-scroll-area.overflow-x-auto {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    pointer-events: auto !important;
+  }
 }
