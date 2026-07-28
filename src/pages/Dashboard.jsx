@@ -14,7 +14,7 @@ import { format, isToday, parseISO, isFuture, startOfWeek, startOfMonth, endOfMo
 import { getCurrentQuarter, getQuarterDates } from "../components/utils/salesTaxTracker";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CustomerCombobox from "../components/customers/CustomerCombobox";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell } from 'recharts';
 import { MobilePageContainer, MobileCard, FloatingActionButton } from "@/components/shared/ui/MobilePageContainer";
 import MetricCarousel from "@/components/shared/ui/MetricCarousel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -416,6 +416,39 @@ const createJobMutation = useMutation({
   const filteredOrders = getFilteredOrders();
   const revenueChartData = getRevenueChartData();
 
+  const monthlyIncomeData = React.useMemo(() => {
+    const parsePayments = (inv) => {
+      try {
+        return Array.isArray(inv.payments)
+          ? inv.payments
+          : JSON.parse(inv.payments || "[]");
+      } catch {
+        return [];
+      }
+    };
+    const toNumber = (value) => {
+      if (value === null || value === undefined || value === '') return 0;
+      if (typeof value === 'number') return value;
+      const cleanValue = value.toString().replace(/[$,\s]/g, '');
+      const parsed = parseFloat(cleanValue);
+      return isNaN(parsed) ? 0 : parsed;
+    };
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const data = months.map(month => ({ month, revenue: 0 }));
+    const now = new Date();
+
+    invoices.forEach(inv => {
+      parsePayments(inv).forEach(p => {
+        if (!p.date || !p.amount) return;
+        const d = new Date(p.date);
+        if (d.getFullYear() !== now.getFullYear()) return;
+        data[d.getMonth()].revenue += toNumber(p.amount);
+      });
+    });
+
+    return data;
+  }, [invoices]);
+
   const allTodaysScheduleEntries = scheduleEntries.filter(entry => {
     if (!entry.scheduled_time) return false;
     try {
@@ -651,7 +684,10 @@ const createJobMutation = useMutation({
       {/* Quick Stats - Locksmith Theme (Mobile Vertical Grid) */}
       <div className="mb-6">
         <h2 className="text-lg md:text-xl font-bold text-gray-900 mb-4 px-1">Quick Actions</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid md:grid-cols-3 lg:grid-cols-6">
+        <div
+          className="grid grid-flow-col auto-cols-[minmax(260px,85vw)] overflow-x-auto snap-x snap-mandatory gap-4 pb-4 px-2 touch-pan-x [&>*]:snap-center"
+          style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}
+        >
           <MobileCard 
             onClick={() => navigate(createPageUrl("Jobs"))}
             className="border-0 shadow-md hover:shadow-lg min-h-[88px]"
@@ -755,6 +791,58 @@ const createJobMutation = useMutation({
             </CardContent>
           </MobileCard>
         </div>
+      </div>
+
+      {/* Income Overview Chart - Mobile */}
+      <div className="mb-6 px-2">
+        <Card className="border border-gray-200 shadow-sm" style={{ height: '220px' }}>
+          <div className="py-2 px-4 border-b border-gray-100">
+            <h3 className="text-sm font-semibold text-gray-900">Income Overview</h3>
+          </div>
+          <CardContent className="p-0 pt-2 pb-2" style={{ height: '160px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthlyIncomeData} margin={{ top: 0, right: 15, left: -20, bottom: 5 }}>
+                <XAxis
+                  dataKey="month"
+                  tick={{ fontSize: 10, fill: '#6B7280' }}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  tick={{ fontSize: 10, fill: '#6B7280' }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(value) => `$${value >= 1000 ? (value / 1000).toFixed(0) + 'k' : value}`}
+                />
+                <Tooltip
+                  contentStyle={{
+                    fontSize: '11px',
+                    background: 'white',
+                    border: '1px solid #E5E7EB',
+                    borderRadius: '6px',
+                    padding: '6px 10px'
+                  }}
+                  formatter={(value) => [`$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'Revenue']}
+                  cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }}
+                />
+                <Bar
+                  dataKey="revenue"
+                  fill="#3B82F6"
+                  radius={[4, 4, 0, 0]}
+                  animationDuration={800}
+                  animationBegin={0}
+                >
+                  {monthlyIncomeData.map((entry, index) => (
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={entry.revenue > 0 ? '#3B82F6' : '#E5E7EB'}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Action Items - Locksmith Theme */}

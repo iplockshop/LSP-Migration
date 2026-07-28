@@ -273,7 +273,10 @@ if (itemData.start_time && itemData.end_time) {
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div
+        className="grid grid-flow-col auto-cols-[minmax(260px,85vw)] overflow-x-auto snap-x snap-mandatory gap-4 pb-4 px-2 touch-pan-x [&>*]:snap-center"
+        style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}
+      >
         {filteredItems.length === 0 ? (
           <MobileCard className="p-8 text-center">
             <CheckSquare className="w-12 h-12 text-gray-400 mx-auto mb-3" />

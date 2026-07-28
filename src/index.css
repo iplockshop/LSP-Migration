@@ -266,6 +266,21 @@ button:focus-visible {
     width: 100% !important;
   }
 
+  /* Restore horizontal-snap mobile card carousels (Tasks/Dashboard/Invoices/Estimates) */
+  div.mobile-cards-container,
+  div.grid.snap-x {
+    display: grid !important;
+    grid-auto-flow: column !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: 100% !important;
+    pointer-events: auto !important;
+    padding: 0 0.5rem 1rem 0.5rem !important;
+    margin: 0 !important;
+    overflow-x: auto !important;
+  }
+
   /* Keep invoice/estimate preview tables visible on mobile portrait */
   #invoice-print-area table,
   #estimate-print-area table {

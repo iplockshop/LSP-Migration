@@ -891,7 +891,10 @@ const updateMutation = useMutation({
             </div>
 
       {/* Mobile card view */}
-      <div className="px-4 pb-4 space-y-3 mobile-cards-container md:hidden">
+      <div
+        className="grid grid-flow-col auto-cols-[minmax(260px,85vw)] overflow-x-auto snap-x snap-mandatory gap-4 pb-4 px-2 touch-pan-x mobile-cards-container md:hidden [&>*]:snap-center"
+        style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}
+      >
           {filteredAndSortedInvoices.map((invoice) => {
             const amountPaid = invoice.amount_paid || 0;
             const balance = (invoice.total || 0) - amountPaid;
