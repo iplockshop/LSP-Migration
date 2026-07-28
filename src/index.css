@@ -266,6 +266,56 @@ button:focus-visible {
     width: 100% !important;
   }
 
+  /* Keep invoice/estimate preview tables visible on mobile portrait */
+  #invoice-print-area table,
+  #estimate-print-area table {
+    display: table !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    pointer-events: auto !important;
+    margin: 0 0 20px auto !important;
+  }
+
+  #invoice-print-area thead,
+  #estimate-print-area thead {
+    display: table-header-group !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    pointer-events: auto !important;
+  }
+
+  #invoice-print-area tbody,
+  #estimate-print-area tbody {
+    display: table-row-group !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    pointer-events: auto !important;
+  }
+
+  #invoice-print-area tfoot,
+  #estimate-print-area tfoot {
+    display: table-footer-group !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    pointer-events: auto !important;
+  }
+
+  /* Keep the preview print area visible (the nuke also hides div.overflow-x-auto) */
+  #invoice-print-area,
+  #estimate-print-area,
+  #invoice-print-area.overflow-x-auto,
+  #estimate-print-area.overflow-x-auto {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    pointer-events: auto !important;
+  }
+
   /* Make sure the text doesn't overlap inside the mobile cards */
   .flex, .flex-row {
     flex-wrap: wrap !important;

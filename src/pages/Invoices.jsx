@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { api } from "@/api/apiClient";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import { MobilePageContainer, MobileCard } from "../components/shared/ui/MobileP
 import SortableTableHeader from "../components/shared/ui/SortableTableHeader";
 import StatusDot from "../components/shared/ui/StatusDot";
 import PersistentModal from "../components/shared/ui/PersistentModal";
+import DocumentPreview from "../components/shared/ui/DocumentPreview";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -122,8 +123,7 @@ export default function Invoices() {
       const invoice = invoices.find(inv => inv.id === invoiceIdFromUrl);
       if (invoice) {
         if (actionFromUrl === 'edit') {
-          setEditingInvoice(invoice);
-          setShowForm(true);
+          handleEdit(invoice);
         } else {
           handlePreviewInvoice(invoice);
         }
@@ -145,10 +145,15 @@ export default function Invoices() {
         setUrlProcessed(true);
       }
     }
-  }, [invoiceIdFromUrl, actionFromUrl, customerIdFromUrl, invoices, customers, pendingInvoiceData, setPendingInvoiceData, urlProcessed]);
+  }, [invoiceIdFromUrl, actionFromUrl, customerIdFromUrl, invoices, customers, pendingInvoiceData, setPendingInvoiceData, urlProcessed]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handlePreviewInvoice = async (invoice) => {
+  const handlePreviewInvoice = useCallback(async (invoice) => {
     if (!invoice?.id) {
+      setPreviewInvoice(invoice);
+      return;
+    }
+    // If the object already contains full details (line items + customer), use it directly.
+    if (Array.isArray(invoice.items) && invoice.customer_id) {
       setPreviewInvoice(invoice);
       return;
     }
@@ -159,7 +164,7 @@ export default function Invoices() {
       console.error("Failed to fetch full invoice:", err);
       setPreviewInvoice(invoice);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (previewInvoice && appSettings) {
@@ -241,10 +246,27 @@ const updateMutation = useMutation({
     }
   };
 
-  const handleEdit = (invoice) => {
-    setEditingInvoice(invoice);
+  const handleEdit = useCallback(async (invoice) => {
+    if (!invoice?.id) {
+      setEditingInvoice(invoice);
+      setShowForm(true);
+      return;
+    }
+    // If the object already contains full details (line items + customer), use it directly.
+    if (Array.isArray(invoice.items) && invoice.customer_id) {
+      setEditingInvoice(invoice);
+      setShowForm(true);
+      return;
+    }
+    try {
+      const fullInvoice = await api.get(`/invoices/${invoice.id}`);
+      setEditingInvoice(fullInvoice?.data || fullInvoice);
+    } catch (err) {
+      console.error("Failed to fetch full invoice for edit:", err);
+      setEditingInvoice(invoice);
+    }
     setShowForm(true);
-  };
+  }, []);
 
   const handleRecordPayment = (paymentData) => {
     recordPaymentMutation.mutate({
@@ -727,6 +749,7 @@ const updateMutation = useMutation({
           title={editingInvoice ? "Edit Invoice" : "Create Invoice"}
         >
           <InvoiceForm
+            key={editingInvoice?.id || 'new'}
             invoice={editingInvoice}
             onSubmit={handleSubmit}
             onCancel={() => { setShowForm(false); setEditingInvoice(null); clearUrlParams(); }}
@@ -969,59 +992,65 @@ const updateMutation = useMutation({
             open={!!previewInvoice}
             onOpenChange={() => { setPreviewInvoice(null); setPdfReady(false); setShareLink(null); }}
             title="Invoice Preview"
-            className="max-w-5xl max-h-[90vh]"
+            className="w-full max-w-full md:max-w-5xl h-[90vh] md:h-auto md:max-h-[90vh]"
           >
-            <div className="flex flex-wrap gap-2 pt-4 border-t mt-2">
-              <Button variant="outline" size="sm" onClick={() => { handleEdit(previewInvoice); setPreviewInvoice(null); }}>
-                <Edit2 className="w-4 h-4 mr-2" /> Edit
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => { setPreviewInvoice(null); setPdfReady(false); setShareLink(null); }}>
-                <X className="w-4 h-4 mr-2" /> Close
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => openPDFInNewTab(previewInvoice, appSettings, 'invoice')} disabled={!appSettings}>
-                <Eye className="w-4 h-4 mr-2" /> View PDF
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => handleSaveAsPDF(previewInvoice)} disabled={!appSettings}>
-                <Download className="w-4 h-4 mr-2" /> Download PDF
-              </Button>
-              <Button size="sm" onClick={handleGenerateShareableLink} disabled={isGeneratingLink} className="bg-blue-600 hover:bg-blue-700">
-                {isGeneratingLink ? 'Generating...' : 'Share Link'}
-              </Button>
-              <Button 
-                  size="sm" 
-                  onClick={() => handleSendAutomatically(previewInvoice)} 
-                  disabled={isSendingEmail}
-                  className={`${preferredEmailMethod === 'automatic' ? 'bg-blue-700 ring-2 ring-blue-300' : 'bg-blue-600'} hover:bg-blue-700`}
-                >
-                  <Send className="w-4 h-4 mr-2" /> {isSendingEmail ? 'Sending...' : 'Send Automatically'}
+            <div className="flex flex-col h-full">
+              <div className="flex flex-wrap gap-2 pt-4 border-t mt-2 shrink-0">
+                <Button variant="outline" size="sm" onClick={() => { handleEdit(previewInvoice); setPreviewInvoice(null); }}>
+                  <Edit2 className="w-4 h-4 mr-2" /> Edit
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => { setPreviewInvoice(null); setPdfReady(false); setShareLink(null); }}>
+                  <X className="w-4 h-4 mr-2" /> Close
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => openPDFInNewTab(previewInvoice, appSettings, 'invoice')} disabled={!appSettings}>
+                  <Eye className="w-4 h-4 mr-2" /> View PDF
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => handleSaveAsPDF(previewInvoice)} disabled={!appSettings}>
+                  <Download className="w-4 h-4 mr-2" /> Download PDF
+                </Button>
+                <Button size="sm" onClick={handleGenerateShareableLink} disabled={isGeneratingLink} className="bg-blue-600 hover:bg-blue-700">
+                  {isGeneratingLink ? 'Generating...' : 'Share Link'}
                 </Button>
                 <Button 
-                  size="sm" 
-                  onClick={() => handleOpenInEmailApp(previewInvoice)} 
-                  variant="outline"
-                  className={preferredEmailMethod === 'manual' ? 'ring-2 ring-blue-300' : ''}
-                >
-                  <ExternalLink className="w-4 h-4 mr-2" /> Open in Email App
-                </Button>
-            </div>
-            {shareLink && (
-              <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-sm font-semibold text-green-900 mb-2">✅ Link Generated!</p>
-                <div className="flex gap-2">
-                  <input type="text" value={shareLink} readOnly className="flex-1 px-3 py-1.5 border rounded bg-white text-sm" />
-                  <Button variant="outline" size="sm" onClick={handleCopyLink}>Copy</Button>
-                </div>
+                    size="sm" 
+                    onClick={() => handleSendAutomatically(previewInvoice)} 
+                    disabled={isSendingEmail}
+                    className={`${preferredEmailMethod === 'automatic' ? 'bg-blue-700 ring-2 ring-blue-300' : 'bg-blue-600'} hover:bg-blue-700`}
+                  >
+                    <Send className="w-4 h-4 mr-2" /> {isSendingEmail ? 'Sending...' : 'Send Automatically'}
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    onClick={() => handleOpenInEmailApp(previewInvoice)} 
+                    variant="outline"
+                    className={preferredEmailMethod === 'manual' ? 'ring-2 ring-blue-300' : ''}
+                  >
+                    <ExternalLink className="w-4 h-4 mr-2" /> Open in Email App
+                  </Button>
               </div>
-            )}
-            <div id="invoice-print-area">
-              {!appSettings ? (
-                <div className="p-8 text-center">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
-                  <p className="text-gray-600">Loading...</p>
+              {shareLink && (
+                <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg shrink-0">
+                  <p className="text-sm font-semibold text-green-900 mb-2">✅ Link Generated!</p>
+                  <div className="flex gap-2">
+                    <input type="text" value={shareLink} readOnly className="flex-1 px-3 py-1.5 border rounded bg-white text-sm" />
+                    <Button variant="outline" size="sm" onClick={handleCopyLink}>Copy</Button>
+                  </div>
                 </div>
-              ) : previewInvoice ? (
-                <InvoicePDF invoice={previewInvoice} />
-              ) : null}
+              )}
+              <div className="flex-1 min-h-0">
+                {!appSettings ? (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
+                      <p className="text-gray-600">Loading...</p>
+                    </div>
+                  </div>
+                ) : previewInvoice ? (
+                  <DocumentPreview>
+                    <InvoicePDF invoice={previewInvoice} />
+                  </DocumentPreview>
+                ) : null}
+              </div>
             </div>
           </PersistentModal>
     </MobilePageContainer>

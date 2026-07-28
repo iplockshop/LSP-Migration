@@ -125,7 +125,7 @@ export default function PersistentModal({
           <DialogDescription className="sr-only">
             {title ? `Preview and actions for ${title}` : "Document preview"}
           </DialogDescription>
-          <div className="flex-1 min-h-0 overflow-auto p-4">
+          <div className="flex-1 min-h-0 min-w-0 overflow-auto p-4">
             {children}
           </div>
         </DialogContent>
