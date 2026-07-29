@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { api } from "@/api/apiClient";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2, Check, ChevronRight, Key, StickyNote } from "lucide-react";
@@ -35,13 +35,15 @@ export default function CustomerDetailView({ customer, onEdit, onUpdate, onBack 
   const [newJobLocation, setNewJobLocation] = useState({ location_name: '', address: '' });
   const queryClient = useQueryClient();
 
-  const [isDesktop, setIsDesktop] = useState(false);
-  useState(() => {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
+  );
+  useEffect(() => {
     const checkDesktop = () => setIsDesktop(window.innerWidth >= 1024);
     checkDesktop();
     window.addEventListener('resize', checkDesktop);
     return () => window.removeEventListener('resize', checkDesktop);
-  });
+  }, []);
 
   const updateCustomerMutation = useMutation({
     mutationFn: (data) => api.put(`/customers/${customer.id}`, data),
@@ -204,86 +206,8 @@ export default function CustomerDetailView({ customer, onEdit, onUpdate, onBack 
   const primaryLocation = customer.job_locations?.[0];
   const upcomingTasks = sortedTasks.filter(t => t.status !== 'completed').slice(0, 3);
 
-  // Desktop Layout
-  if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+  function ClientOverview() {
     return (
-      <div className="min-h-screen bg-gray-50">
-        {/* Compact Header */}
-        <div className="bg-gradient-to-r from-red-600 to-red-700 text-white">
-          <div className="px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <button onClick={onBack} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
-                  <ArrowLeft className="w-5 h-5" />
-                </button>
-                <HexagonAvatar name={customerName} size={48} />
-                <div>
-                  <h1 className="text-xl font-bold">{customerName}</h1>
-                  <div className="flex items-center gap-4 text-sm text-red-100">
-                    {primaryPhone && (
-                      <span className="flex items-center gap-1">
-                        <Phone className="w-3.5 h-3.5" /> {primaryPhone}
-                      </span>
-                    )}
-                    {customer.email && (
-                      <span className="flex items-center gap-1">
-                        <Mail className="w-3.5 h-3.5" /> {customer.email}
-                      </span>
-                    )}
-                    {customer.organization && (
-                      <span className="flex items-center gap-1">
-                        <Building2 className="w-3.5 h-3.5" /> {customer.organization}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                <Button 
-                  onClick={handleSendSMS}
-                  size="sm"
-                  className="bg-white text-red-600 hover:bg-red-50"
-                >
-                  <MessageSquare className="w-4 h-4 mr-1" /> SMS
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="ghost" className="text-white hover:bg-white/10">
-                      <MoreVertical className="w-4 h-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem asChild>
-                      <Link to={`${createPageUrl("Invoices")}?action=new&customerId=${customer.id}`} className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-blue-600" /> New Invoice
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={`${createPageUrl("Estimates")}?action=new&customerId=${customer.id}`} className="flex items-center gap-2">
-                        <ClipboardList className="w-4 h-4 text-green-600" /> New Estimate
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setShowJobLocationModal(true)}>
-                      <MapPin className="w-4 h-4 text-blue-600 mr-2" /> Add Location
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setShowTaskModal(true)}>
-                      <CheckSquare className="w-4 h-4 text-orange-600 mr-2" /> Add Task
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={onEdit}>
-                      <Edit2 className="w-4 h-4 text-gray-600 mr-2" /> Edit Customer
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Dashboard Grid or Tab Content */}
-        <div className="p-6">
-          {activeTab === null ? (
-            /* Preview Dashboard */
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
               {/* Contact Info Card */}
               <PreviewCard 
@@ -483,6 +407,90 @@ export default function CustomerDetailView({ customer, onEdit, onUpdate, onBack 
                 )}
               </PreviewCard>
             </div>
+    );
+  }
+
+  // Desktop Layout
+  if (isDesktop) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        {/* Compact Header */}
+        <div className="bg-gradient-to-r from-red-600 to-red-700 text-white">
+          <div className="px-6 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <button onClick={onBack} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <HexagonAvatar name={customerName} size={48} />
+                <div>
+                  <h1 className="text-xl font-bold">{customerName}</h1>
+                  <div className="flex items-center gap-4 text-sm text-red-100">
+                    {primaryPhone && (
+                      <span className="flex items-center gap-1">
+                        <Phone className="w-3.5 h-3.5" /> {primaryPhone}
+                      </span>
+                    )}
+                    {customer.email && (
+                      <span className="flex items-center gap-1">
+                        <Mail className="w-3.5 h-3.5" /> {customer.email}
+                      </span>
+                    )}
+                    {customer.organization && (
+                      <span className="flex items-center gap-1">
+                        <Building2 className="w-3.5 h-3.5" /> {customer.organization}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Button 
+                  onClick={handleSendSMS}
+                  size="sm"
+                  className="bg-white text-red-600 hover:bg-red-50"
+                >
+                  <MessageSquare className="w-4 h-4 mr-1" /> SMS
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="ghost" className="text-white hover:bg-white/10">
+                      <MoreVertical className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem asChild>
+                      <Link to={`${createPageUrl("Invoices")}?action=new&customerId=${customer.id}`} className="flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-blue-600" /> New Invoice
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to={`${createPageUrl("Estimates")}?action=new&customerId=${customer.id}`} className="flex items-center gap-2">
+                        <ClipboardList className="w-4 h-4 text-green-600" /> New Estimate
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShowJobLocationModal(true)}>
+                      <MapPin className="w-4 h-4 text-blue-600 mr-2" /> Add Location
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShowTaskModal(true)}>
+                      <CheckSquare className="w-4 h-4 text-orange-600 mr-2" /> Add Task
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={onEdit}>
+                      <Edit2 className="w-4 h-4 text-gray-600 mr-2" /> Edit Customer
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Dashboard Grid or Tab Content */}
+        <div className="p-6">
+          {activeTab === null ? (
+            /* Preview Dashboard */
+            <ClientOverview />
           ) : (
             /* Full Tab Content */
             <div>
@@ -994,7 +1002,15 @@ export default function CustomerDetailView({ customer, onEdit, onUpdate, onBack 
 
       {/* Mobile Tab Content */}
       <div className="p-4 overflow-y-auto lg:hidden" style={{ maxHeight: 'calc(100vh - 250px)' }}>
-        {renderTabContent()}
+        {activeTab !== null && (
+          <button
+            onClick={() => setActiveTab(null)}
+            className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Overview
+          </button>
+        )}
+        {activeTab === null ? <ClientOverview /> : renderTabContent()}
       </div>
 
       {renderModals()}
