@@ -1,13 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
 import { api } from "@/api/apiClient"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Search, Plus, MapPin, Edit2, Trash2, X } from "lucide-react";
 import CustomerForm from "../components/customers/CustomerForm";
 import CustomerDetailView from "../components/customers/CustomerDetailView";
-import CustomerDesktopTable from "../components/customers/CustomerDesktopTable";
-import DesktopModalWrapper from "../components/ui/DesktopModalWrapper";
 import { BottomSheet } from "@/components/shared/ui/BottomSheet";
 import {
   AlertDialog,
@@ -51,28 +48,11 @@ export default function Customers() {
   const [swipedCustomerId, setSwipedCustomerId] = useState(null);
   const [swipeDirection, setSwipeDirection] = useState(null);
   const [deleteCustomer, setDeleteCustomer] = useState(null);
-  const [isDesktop, setIsDesktop] = useState(false);
   const searchInputRef = useRef(null);
   const dropdownRef = useRef(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   
-  // Get currently logged-in user (for permissions + desktop features)
-const { data: user } = useQuery({
-  queryKey: ['current-user'],
-  queryFn: () => api.auth.me(),
-  initialData: null,
-});
-
-
-  // Check for desktop viewport
-  useEffect(() => {
-    const checkDesktop = () => setIsDesktop(window.innerWidth >= 1024);
-    checkDesktop();
-    window.addEventListener('resize', checkDesktop);
-    return () => window.removeEventListener('resize', checkDesktop);
-  }, []);
-
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -252,129 +232,6 @@ const deleteMutation = useMutation({
     );
   }
 
-  // Desktop layout
-  if (isDesktop) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        {/* Desktop Toolbar */}
-        <div className="sticky top-16 z-40 bg-white border-b border-gray-200 shadow-sm">
-          <div className="px-4 py-2">
-            <div className="flex items-center gap-3">
-              {/* Search Input */}
-              <div className="relative w-full max-w-[400px]">
-                <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 text-gray-400 w-3.5 h-3.5" />
-                <Input
-                  placeholder="Search name, phone, email, company, city..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8 h-[32px] text-[13px] bg-gray-50 border-gray-200 focus:bg-white"
-                />
-                {searchTerm && (
-                  <button
-                    onClick={() => setSearchTerm('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <div className="ml-auto text-[13px] text-gray-500">
-                {filteredCustomers.length} customer{filteredCustomers.length !== 1 ? 's' : ''}
-              </div>
-
-              {/* New Button */}
-              <Button
-                onClick={() => {
-                  setEditingCustomer(null);
-                  setShowForm(true);
-                }}
-                size="sm"
-                className="h-[32px] text-[13px] bg-blue-600 hover:bg-blue-700"
-              >
-                <Plus className="w-3.5 h-3.5 mr-1.5" />
-                New Customer
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Desktop Table */}
-        <div className="p-4">
-          <CustomerDesktopTable
-            customers={filteredCustomers}
-            invoices={invoices}
-            onView={(customer) => setViewingCustomer(customer)}
-            onEdit={handleEdit}
-            onCreateInvoice={handleCreateInvoice}
-            onDelete={(customer) => setDeleteCustomer(customer)}
-          />
-        </div>
-
-        {/* Customer Detail Dialog */}
-        {viewingCustomer && (
-          <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
-            <CustomerDetailView 
-              customer={viewingCustomer} 
-              onEdit={() => handleEdit(viewingCustomer)}
-              onUpdate={(updatedCustomer) => {
-                queryClient.invalidateQueries({ queryKey: ['customers'] });
-                if (updatedCustomer) {
-                  setViewingCustomer(updatedCustomer);
-                }
-              }}
-              onBack={() => setViewingCustomer(null)}
-            />
-          </div>
-        )}
-
-        {/* Customer Form */}
-        {showForm && (
-          <DesktopModalWrapper
-            onClose={() => {
-              setShowForm(false);
-              setEditingCustomer(null);
-            }}
-          >
-            <CustomerForm
-              customer={editingCustomer}
-              onSubmit={handleSubmit}
-              onCancel={() => {
-                setShowForm(false);
-                setEditingCustomer(null);
-              }}
-            />
-          </DesktopModalWrapper>
-        )}
-
-        {/* Delete Confirmation Dialog */}
-        <AlertDialog open={!!deleteCustomer} onOpenChange={(open) => { if (!open) setDeleteCustomer(null); }}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Client?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to delete <strong>{deleteCustomer?.payee}</strong>? 
-                This will permanently delete the client and all associated data.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setDeleteCustomer(null)}>
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction 
-                onClick={handleDeleteConfirm}
-                className="bg-red-600 hover:bg-red-700"
-              >
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    );
-  }
-
-  // Mobile layout (existing)
   return (
     <div className="min-h-screen bg-white">
       {/* Sticky Red Header */}
