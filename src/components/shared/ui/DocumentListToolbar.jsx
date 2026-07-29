@@ -38,7 +38,7 @@ export default function DocumentListToolbar({
   ];
 
   return (
-    <div className="sticky top-16 z-40 bg-white border-b border-gray-200 shadow-sm">
+    <div className="bg-white border-b border-gray-200 shadow-sm">
       <div className="px-4 py-2">
         <div className="flex items-center gap-3 flex-wrap">
           {/* Search Input */}

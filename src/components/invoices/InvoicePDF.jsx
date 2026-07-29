@@ -3,7 +3,61 @@ import { api } from "@/api/apiClient";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
-export default function InvoicePDF({ invoice }) {
+function normalizeInvoice(raw) {
+  if (!raw) return raw;
+
+  const customer = raw.customer || {};
+  const customerName =
+    raw.customer_name ||
+    customer.payee ||
+    `${customer.first_name || ""} ${customer.last_name || ""}`.trim() ||
+    "N/A";
+  const customerAddress =
+    raw.customer_address ||
+    [customer.street, customer.city, customer.state, customer.zip]
+      .filter(Boolean)
+      .join(", ") ||
+    "";
+  const customerPhone =
+    raw.customer_phone || customer.work_phone || customer.mobile_phone || "";
+  const customerEmail = raw.customer_email || customer.email || "";
+
+  const items = raw.items || raw.line_items || raw.services || [];
+  const normalizedItems = items.map((item) => {
+    const rawItem = item || {};
+    const quantity = rawItem.quantity || rawItem.qty || 1;
+    const unitPrice =
+      rawItem.unit_price || rawItem.price || rawItem.rate || 0;
+    return {
+      product_name:
+        rawItem.product_name ||
+        rawItem.name ||
+        rawItem.item_name ||
+        rawItem.description ||
+        "N/A",
+      description: rawItem.description || rawItem.note || "",
+      quantity,
+      unit_price: unitPrice,
+      total:
+        rawItem.total ||
+        rawItem.amount ||
+        rawItem.line_total ||
+        quantity * unitPrice,
+    };
+  });
+
+  return {
+    ...raw,
+    customer_name: customerName,
+    customer_address: customerAddress,
+    customer_phone: customerPhone,
+    customer_email: customerEmail,
+    items: normalizedItems,
+  };
+}
+
+export default function InvoicePDF({ invoice: rawInvoice }) {
+  const invoice = normalizeInvoice(rawInvoice);
   const { data: appSettings } = useQuery({
     queryKey: ["app-settings"],
     queryFn: async () => {
@@ -279,7 +333,7 @@ export default function InvoicePDF({ invoice }) {
         </thead>
 
         <tbody>
-          {(invoice.items || []).length === 0 ? (
+          {((invoice.items || invoice.line_items || [])).length === 0 ? (
             <tr>
               <td
                 colSpan={4}
@@ -293,7 +347,7 @@ export default function InvoicePDF({ invoice }) {
               </td>
             </tr>
           ) : (
-            invoice.items.map((item, index) => (
+            (invoice.items || invoice.line_items || []).map((item, index) => (
               <tr key={index}>
                 <td style={{ border: "1px solid #9ca3af", padding: "8px" }}>
                   <div style={{ fontWeight: "bold" }}>

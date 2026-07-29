@@ -120,7 +120,7 @@ export default function InvoiceForm({ invoice, onSubmit, onCancel }) {
   const { data: customers } = useQuery({
     queryKey: ['customers'],
     // CHANGED: api.entities.Customer.list → api.get("/customers")
-    queryFn: () => api.get("/customers"),
+    queryFn: () => api.get("/customers").then(data => Array.isArray(data) ? data : []),
     initialData: [],
   });
 

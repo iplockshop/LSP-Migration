@@ -82,11 +82,11 @@ export const TouchInput = ({ className = '', ...props }) => {
 
 // 4. Mobile-optimized card (The "Base44" look)
 export const MobileCard = ({ children, className = '', onClick, ...props }) => {
-  const Component = onClick ? 'button' : 'div';
-
   return (
-    <Component
+    <div
       onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
       className={`
         bg-white
         w-full
@@ -106,7 +106,7 @@ export const MobileCard = ({ children, className = '', onClick, ...props }) => {
       {...props}
     >
       {children}
-    </Component>
+    </div>
   );
 };
 

@@ -1,8 +1,8 @@
+/* eslint-disable react/prop-types */
 import React from "react";
 import { createPageUrl } from "@/utils";
 import { 
   LayoutDashboard, 
-  Briefcase, 
   Users, 
   FileText, 
   Calendar, 
@@ -11,10 +11,8 @@ import {
   Wrench, 
   BarChart3,
   KeyRound,
-  Shield,
-  Search
+  Shield
 } from "lucide-react";
-import { api } from "@/api/apiClient"
 import { AppProvider } from "@/components/shared/contexts/AppContext";
 import { ToastProvider } from "@/components/shared/ui/Toast";
 import { ErrorBoundary } from "@/components/shared/ui/ErrorBoundary";
@@ -78,10 +76,6 @@ export default function Layout({ children }) {
   const [toolsOpen, setToolsOpen] = React.useState(false);
 
 
-  // Read search term from URL
-  const searchParams = new URLSearchParams(window.location.search);
-  const desktopSearchTerm = searchParams.get('search') || '';
-  
   // Update URL when search changes
   const setDesktopSearchTerm = (value) => {
     const newParams = new URLSearchParams(window.location.search);
@@ -253,214 +247,139 @@ export default function Layout({ children }) {
               }
             `}</style>
 
-            {/* Header - Mobile Only */}
-            <header className="md:hidden fixed top-0 left-0 right-0 z-50 locksmith-header border-b border-white/10">
-              <div className="flex items-center justify-between px-4 h-16">
-                <Sheet open={isOpen} onOpenChange={setIsOpen}>
+            <Sheet open={isOpen} onOpenChange={setIsOpen}>
+              {/* Header - Mobile Only */}
+              <header className="md:hidden fixed top-0 left-0 right-0 z-40 locksmith-header border-b border-white/10">
+                <div className="flex items-center justify-between px-4 h-16">
                   <SheetTrigger asChild>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       className="h-11 w-11 tap-highlight hover:bg-white/10"
                     >
                       <Menu className="w-6 h-6 text-white" />
                     </Button>
                   </SheetTrigger>
-                  <SheetContent side="left" className="w-80 p-0 border-r border-gray-800">
-                    <div className="flex flex-col h-full locksmith-header">
-                      {/* User Profile in Sidebar */}
-                      <div className="p-6 border-b border-white/10">
-                        <div className="flex items-center gap-3">
-                          <div className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-xl gold-cta">
-                            {user?.full_name?.[0]?.toUpperCase() || 'U'}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-white text-base truncate">{user?.full_name || 'User'}</p>
-                            <p className="text-xs truncate" style={{ color: 'var(--metallic-silver)' }}>{user?.email}</p>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {/* Navigation Items */}
-                      <nav className="flex-1 py-2 overflow-y-auto">
-                        {navigationItems.map((item) => (
-                          <Link
-                            key={item.title}
-                            to={item.url}
-                            onClick={() => setIsOpen(false)}
-                            className={`flex items-center gap-4 px-6 py-4 text-base font-medium transition-all tap-highlight ${
-                              location.pathname === item.url
-                                ? 'bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-white border-l-4 border-yellow-500'
-                                : 'text-gray-300 hover:bg-white/5 hover:text-white'
-                            }`}
-                          >
-                            <item.icon className="w-6 h-6" strokeWidth={2} />
-                            <span>{item.title}</span>
-                          </Link>
-                        ))}
 
-                       {/* Tools Parent */}
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setToolsOpen((v) => !v);
-                            }}
-                            className="flex items-center gap-4 px-6 py-4 w-full text-base font-medium transition-all text-gray-300 hover:bg-white/5 hover:text-white"
-                          >
-                            <Wrench className="w-6 h-6" strokeWidth={2} />
-                            <span className="flex-1 text-left">Tools</span>
-                            <span className="text-sm">{toolsOpen ? "▾" : "▸"}</span>
-                          </button>
+                  <div className="flex items-center gap-3">
+                    <KeyRound className="w-6 h-6 text-yellow-400" strokeWidth={2.5} />
+                    <h1 className="text-xl font-bold text-white">
+                      Locksmith Pro
+                    </h1>
+                  </div>
 
-                        {/* Tools Child: Key Decoder */}
-                        {toolsOpen && (
-                          <button
-                            onClick={() => {
-                            setIsOpen(false);
-                            navigate("/KeyDecoder");
-                          }}
-                            className="flex items-center gap-4 px-12 py-3 w-full text-sm font-medium transition-all tap-highlight text-gray-300 hover:bg-white/5 hover:text-white"
-                          >
-                            <KeyRound className="w-5 h-5" strokeWidth={2} />
-                            <span>Key Decoder</span>
-                          </button>
-                        )}
-                        
-                        {/* Admin Link */}
-                        <Link
-                          to={createPageUrl("Admin")}
-                          onClick={() => setIsOpen(false)}
-                          className={`flex items-center gap-4 px-6 py-4 text-base font-medium transition-all tap-highlight ${
-                            location.pathname === createPageUrl("Admin")
-                              ? 'bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-white border-l-4 border-yellow-500'
-                              : 'text-gray-300 hover:bg-white/5 hover:text-white'
-                          }`}
-                        >
-                          <Wrench className="w-6 h-6" strokeWidth={2} />
-                          <span>Settings</span>
-                        </Link>
-                      </nav>
-
-                      {/* Logout Button */}
-                      <div className="p-4 border-t border-white/10 bottom-nav-safe">
-                        <button
-                          onClick={() => {
-                            localStorage.clear();
-                            window.location.href = createPageUrl("Login");
-                          }}
-                          className="flex items-center gap-3 px-4 py-3 w-full text-gray-300 hover:bg-white/5 hover:text-white rounded-lg transition-colors tap-highlight"
-                        >
-                          <LogOut className="w-5 h-5" />
-                          <span className="font-medium">Logout</span>
-                        </button>
-                      </div>
-                    </div>
-                  </SheetContent>
-                </Sheet>
-
-                <div className="flex items-center gap-3">
-                  <KeyRound className="w-6 h-6 text-yellow-400" strokeWidth={2.5} />
-                  <h1 className="text-xl font-bold text-white">
-                    Locksmith Pro
-                  </h1>
-                </div>
-
-                <div className="w-11 h-11 rounded-full flex items-center justify-center text-white font-semibold gold-cta">
-                  {user?.full_name?.[0]?.toUpperCase() || 'U'}
-                </div>
-              </div>
-            </header>
-
-            {/* Desktop Sidebar */}
-            <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 locksmith-header border-r border-white/10 z-50 flex-col">
-              {/* Logo */}
-              <div className="flex items-center gap-3 px-6 h-16 border-b border-white/10">
-                <KeyRound className="w-7 h-7 text-yellow-400" strokeWidth={2.5} />
-                <h1 className="text-xl font-bold text-white">Locksmith Pro</h1>
-              </div>
-
-              {/* User Profile */}
-              <div className="p-4 border-b border-white/10">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg gold-cta">
+                  <div className="w-11 h-11 rounded-full flex items-center justify-center text-white font-semibold gold-cta">
                     {user?.full_name?.[0]?.toUpperCase() || 'U'}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-white text-sm truncate">{user?.full_name || 'User'}</p>
-                    <p className="text-xs truncate" style={{ color: 'var(--metallic-silver)' }}>{user?.email}</p>
+                </div>
+              </header>
+
+              {/* Desktop menu trigger */}
+              <SheetTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="hidden md:flex fixed bottom-6 left-6 z-50 h-12 w-12 rounded-full locksmith-header text-white shadow-lg hover:bg-white/10 items-center justify-center"
+                >
+                  <Menu className="w-6 h-6" />
+                </Button>
+              </SheetTrigger>
+
+              <SheetContent side="left" className="w-80 md:w-64 p-0 border-r border-gray-800">
+                <div className="flex flex-col h-full locksmith-header">
+                  {/* Logo */}
+                  <div className="flex items-center gap-3 px-6 h-16 border-b border-white/10">
+                    <KeyRound className="w-7 h-7 text-yellow-400" strokeWidth={2.5} />
+                    <h1 className="text-xl font-bold text-white">Locksmith Pro</h1>
+                  </div>
+
+                  {/* User Profile in Sidebar */}
+                  <div className="p-4 border-b border-white/10">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg gold-cta">
+                        {user?.full_name?.[0]?.toUpperCase() || 'U'}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-white text-sm truncate">{user?.full_name || 'User'}</p>
+                        <p className="text-xs truncate" style={{ color: 'var(--metallic-silver)' }}>{user?.email}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Navigation Items */}
+                  <nav className="flex-1 py-4 overflow-y-auto">
+                    {navigationItems.map((item) => (
+                      <Link
+                        key={item.title}
+                        to={item.url}
+                        onClick={() => setIsOpen(false)}
+                        className={`flex items-center gap-3 px-4 py-3 text-sm font-medium transition-all ${
+                          location.pathname === item.url
+                            ? 'bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-white border-l-4 border-yellow-500'
+                            : 'text-gray-300 hover:bg-white/5 hover:text-white'
+                        }`}
+                      >
+                        <item.icon className="w-5 h-5" strokeWidth={2} />
+                        <span>{item.title}</span>
+                      </Link>
+                    ))}
+
+                    {/* Tools Parent */}
+                    <button
+                      onClick={() => setToolsOpen((v) => !v)}
+                      className="flex items-center gap-3 px-4 py-3 w-full text-sm font-medium transition-all text-gray-300 hover:bg-white/5 hover:text-white"
+                    >
+                      <Wrench className="w-5 h-5" strokeWidth={2} />
+                      <span className="flex-1 text-left">Tools</span>
+                      <span className="text-xs">{toolsOpen ? "▾" : "▸"}</span>
+                    </button>
+
+                    {/* Tools Child: Key Decoder */}
+                    {toolsOpen && (
+                      <button
+                        onClick={() => navigate("/KeyDecoder")}
+                        className="flex items-center gap-3 px-8 py-2.5 w-full text-sm font-medium transition-all text-gray-300 hover:bg-white/5 hover:text-white"
+                      >
+                        <KeyRound className="w-4 h-4" strokeWidth={2} />
+                        <span>Key Decoder</span>
+                      </button>
+                    )}
+
+                    {/* Admin Link */}
+                    <Link
+                      to={createPageUrl("Admin")}
+                      onClick={() => setIsOpen(false)}
+                      className={`flex items-center gap-3 px-4 py-3 text-sm font-medium transition-all ${
+                        location.pathname === createPageUrl("Admin")
+                          ? 'bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-white border-l-4 border-yellow-500'
+                          : 'text-gray-300 hover:bg-white/5 hover:text-white'
+                      }`}
+                    >
+                      <Wrench className="w-5 h-5" strokeWidth={2} />
+                      <span>Settings</span>
+                    </Link>
+                  </nav>
+
+                  {/* Logout Button */}
+                  <div className="p-4 border-t border-white/10">
+                    <button
+                      onClick={() => {
+                        localStorage.clear();
+                        window.location.href = createPageUrl("Login");
+                      }}
+                      className="flex items-center gap-3 px-4 py-3 w-full text-gray-300 hover:bg-white/5 hover:text-white rounded-lg transition-colors"
+                    >
+                      <LogOut className="w-5 h-5" />
+                      <span className="font-medium text-sm">Logout</span>
+                    </button>
                   </div>
                 </div>
-              </div>
+              </SheetContent>
+            </Sheet>
 
-              {/* Navigation Items */}
-              <nav className="flex-1 py-4 overflow-y-auto">
-                {navigationItems.map((item) => (
-                  <Link
-                    key={item.title}
-                    to={item.url}
-                    className={`flex items-center gap-3 px-4 py-3 text-sm font-medium transition-all ${
-                      location.pathname === item.url
-                        ? 'bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-white border-l-4 border-yellow-500'
-                        : 'text-gray-300 hover:bg-white/5 hover:text-white'
-                    }`}
-                  >
-                    <item.icon className="w-5 h-5" strokeWidth={2} />
-                    <span>{item.title}</span>
-                  </Link>
-                ))}
-
-                {/* Tools Parent */}
-                <button
-                  onClick={() => setToolsOpen((v) => !v)}
-                  className="flex items-center gap-3 px-4 py-3 w-full text-sm font-medium transition-all text-gray-300 hover:bg-white/5 hover:text-white"
-                >
-                  <Wrench className="w-5 h-5" strokeWidth={2} />
-                  <span className="flex-1 text-left">Tools</span>
-                  <span className="text-xs">{toolsOpen ? "▾" : "▸"}</span>
-                </button>
-
-                {/* Tools Child: Key Decoder */}
-                {toolsOpen && (
-                  <button
-                    onClick={() => navigate("/KeyDecoder")}
-                    className="flex items-center gap-3 px-8 py-2.5 w-full text-sm font-medium transition-all text-gray-300 hover:bg-white/5 hover:text-white"
-                  >
-                    <KeyRound className="w-4 h-4" strokeWidth={2} />
-                    <span>Key Decoder</span>
-                  </button>
-                )}
-
-                {/* Admin Link */}
-                <Link
-                  to={createPageUrl("Admin")}
-                  className={`flex items-center gap-3 px-4 py-3 text-sm font-medium transition-all ${
-                    location.pathname === createPageUrl("Admin")
-                      ? 'bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-white border-l-4 border-yellow-500'
-                      : 'text-gray-300 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  <Wrench className="w-5 h-5" strokeWidth={2} />
-                  <span>Settings</span>
-                </Link>
-              </nav>
-
-              {/* Logout Button */}
-              <div className="p-4 border-t border-white/10">
-                <button
-                  onClick={() => {
-                    localStorage.clear();
-                    window.location.href = createPageUrl("Login");
-                  }}
-                  className="flex items-center gap-3 px-4 py-3 w-full text-gray-300 hover:bg-white/5 hover:text-white rounded-lg transition-colors"
-                >
-                  <LogOut className="w-5 h-5" />
-                  <span className="font-medium text-sm">Logout</span>
-                </button>
-              </div>
-            </aside>
 
             {/* Main Content */}
-            <div className="md:ml-64 pt-16 md:pt-0 content-safe">
+            <div className="pt-16 md:pt-0 content-safe md:!pb-0">
               <main className="min-h-screen">
                 {children}
               </main>

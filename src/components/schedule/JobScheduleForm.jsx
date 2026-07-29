@@ -22,7 +22,7 @@ export default function JobScheduleForm({ time, date, onSubmit, onCancel }) {
 
   const { data: customers } = useQuery({
     queryKey: ['customers'],
-    queryFn: () => api.get("/customers").then(res => res.data),
+    queryFn: () => api.get("/customers").then(data => Array.isArray(data) ? data : []),
     initialData: [],
   });
 
