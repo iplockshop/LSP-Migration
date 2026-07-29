@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertCircle, Clock, CheckCircle, Calendar, Shield, ChevronRight, Plus, TrendingUp, DollarSign, KeyRound, Wrench, FileText, Eye, Search } from "lucide-react";
+import { AlertCircle, Clock, CheckCircle, Calendar, Users, Shield, ChevronRight, Plus, TrendingUp, DollarSign, KeyRound, Wrench, FileText, Eye, Search } from "lucide-react";
 import { format, isToday, parseISO, isFuture, startOfWeek, startOfMonth, endOfMonth, startOfQuarter, startOfYear, endOfYear } from "date-fns";
 import { getCurrentQuarter, getQuarterDates } from "../components/utils/salesTaxTracker";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -695,113 +695,152 @@ const createJobMutation = useMutation({
 
   </div>
 </div>
-      {/* Quick Stats - Locksmith Theme (Mobile Vertical Grid) */}
+      {/* Quick Actions - Compact Colored Cards */}
       <div className="mb-6">
         <h2 className="text-lg md:text-xl font-bold text-gray-900 mb-4 px-1">Quick Actions</h2>
         <div
-          className="grid grid-flow-col auto-cols-[minmax(260px,85vw)] overflow-x-auto snap-x snap-mandatory gap-4 pb-4 px-2 touch-pan-x [&>*]:snap-center"
+          className="grid grid-flow-col auto-cols-[minmax(200px,68vw)] overflow-x-auto snap-x snap-mandatory gap-3 pb-4 px-2 touch-pan-x [&>*]:snap-center"
           style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}
         >
-          <MobileCard 
-            onClick={() => navigate(createPageUrl("Jobs"))}
-            className="border-0 shadow-md hover:shadow-lg min-h-[88px]"
-            style={{ background: 'linear-gradient(to bottom right, #FFD700, #DAA520)' }}
+          {/* 1. Customers */}
+          <MobileCard
+            onClick={() => navigate(createPageUrl("Customers"))}
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #2563EB 0%, #1E3A8A 100%)' }}
           >
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <Shield className="w-8 h-8 mb-2 text-white opacity-90" />
-              <p className="text-sm font-bold text-white text-center">Jobs</p>
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <Users className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xs font-bold text-white text-center">Customers</p>
+              <p className="text-[10px] text-white/80 text-center">{customers.length} clients</p>
             </CardContent>
           </MobileCard>
 
-          <MobileCard 
-            onClick={() => navigate(createPageUrl("Estimates"))}
-            className="bg-white border border-gray-200 shadow-md hover:shadow-lg min-h-[88px]"
-          >
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <FileText className="w-8 h-8 mb-2" style={{ color: '#36454F' }} />
-              <p className="text-sm font-bold text-center" style={{ color: '#36454F' }}>Estimates</p>
-            </CardContent>
-          </MobileCard>
-
-          <MobileCard 
+          {/* 2. Invoices */}
+          <MobileCard
             onClick={() => navigate(createPageUrl("Invoices"))}
-            className="bg-white border border-gray-200 shadow-md hover:shadow-lg min-h-[88px]"
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #10B981 0%, #047857 100%)' }}
           >
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <DollarSign className="w-8 h-8 mb-2" style={{ color: '#36454F' }} />
-              <p className="text-sm font-bold text-center" style={{ color: '#36454F' }}>Invoices</p>
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <DollarSign className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xs font-bold text-white text-center">Invoices</p>
+              <p className="text-[10px] text-white/80 text-center">{invoices.length} invoices</p>
             </CardContent>
           </MobileCard>
 
-          <MobileCard 
+          {/* 3. Estimates */}
+          <MobileCard
+            onClick={() => navigate(createPageUrl("Estimates"))}
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #B45309 100%)' }}
+          >
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <FileText className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xs font-bold text-white text-center">Estimates</p>
+              <p className="text-[10px] text-white/80 text-center">{estimates.length} quotes</p>
+            </CardContent>
+          </MobileCard>
+
+          {/* 4. Jobs */}
+          <MobileCard
+            onClick={() => navigate(createPageUrl("Jobs"))}
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #FBBF24 0%, #D97706 100%)' }}
+          >
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <Shield className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xs font-bold text-white text-center">Jobs</p>
+              <p className="text-[10px] text-white/80 text-center">{jobs.length} jobs</p>
+            </CardContent>
+          </MobileCard>
+
+          {/* New Task */}
+          <MobileCard
             onClick={() => navigate(`${createPageUrl("Tasks")}?action=new`)}
-            className="bg-white border border-gray-200 shadow-md hover:shadow-lg min-h-[88px]"
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)' }}
           >
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <Plus className="w-8 h-8 mb-2" style={{ color: '#36454F' }} />
-              <p className="text-sm font-bold text-center" style={{ color: '#36454F' }}>New Task</p>
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <Plus className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xs font-bold text-white text-center">New Task</p>
             </CardContent>
           </MobileCard>
 
-          <MobileCard 
+          {/* Place Order */}
+          <MobileCard
             onClick={() => {
               navigate(`${createPageUrl("Tasks")}?action=new&type=order`);
             }}
-            className="bg-white border border-gray-200 shadow-md hover:shadow-lg min-h-[88px]"
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #06B6D4 0%, #0891B2 100%)' }}
           >
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <Wrench className="w-8 h-8 mb-2" style={{ color: '#36454F' }} />
-              <p className="text-sm font-bold text-center" style={{ color: '#36454F' }}>Place Order</p>
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <Wrench className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xs font-bold text-white text-center">Place Order</p>
             </CardContent>
           </MobileCard>
 
+          {/* Key Decoder */}
           <MobileCard
             onClick={handleOpenKeyDecoder}
-            className="bg-white border border-gray-200 shadow-md hover:shadow-lg min-h-[88px]"
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #475569 0%, #1E293B 100%)' }}
           >
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <KeyRound className="w-8 h-8 mb-2" style={{ color: '#36454F' }} />
-              <p className="text-sm font-bold text-center" style={{ color: '#36454F' }}>Key Decoder</p>
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <KeyRound className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xs font-bold text-white text-center">Key Decoder</p>
             </CardContent>
           </MobileCard>
 
-          <MobileCard 
+          {/* Jobs Today */}
+          <MobileCard
             onClick={() => setShowJobsTodayModal(true)}
-            className="bg-white border border-gray-200 shadow-md hover:shadow-lg min-h-[88px]"
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #EC4899 0%, #BE185D 100%)' }}
           >
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <Calendar className="w-8 h-8 mb-2" style={{ color: '#FFD700' }} />
-              <p className="text-2xl font-bold mb-1" style={{ color: '#1A2C42' }}>{jobsToday}</p>
-              <p className="text-xs text-gray-600 text-center">Jobs Today</p>
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <Calendar className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xl font-bold mb-0.5 text-white">{jobsToday}</p>
+              <p className="text-[10px] text-white/80 text-center">Jobs Today</p>
             </CardContent>
           </MobileCard>
 
-          <MobileCard 
+          {/* Action Needed */}
+          <MobileCard
             onClick={() => setShowActionNeededModal(true)}
-            className="bg-red-50 border-red-200 shadow-md hover:shadow-lg min-h-[88px]"
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #F87171 0%, #DC2626 100%)' }}
           >
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <AlertCircle className="w-8 h-8 mb-2 text-red-700" />
-              <p className="text-2xl font-bold mb-1 text-red-700">{actionNeededCount}</p>
-              <p className="text-xs text-red-600 text-center">Action Needed</p>
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <AlertCircle className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xl font-bold mb-0.5 text-white">{actionNeededCount}</p>
+              <p className="text-[10px] text-white/80 text-center">Action Needed</p>
             </CardContent>
           </MobileCard>
 
-          <MobileCard className="bg-white border border-gray-200 shadow-md hover:shadow-lg min-h-[88px]">
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <Clock className="w-8 h-8 mb-2" style={{ color: '#FFD700' }} />
-              <p className="text-2xl font-bold mb-1" style={{ color: '#1A2C42' }}>{nextUpTime}</p>
-              <p className="text-xs text-gray-600 text-center">Next Up</p>
+          {/* Next Up */}
+          <MobileCard
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #4338CA 100%)' }}
+          >
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <Clock className="w-6 h-6 mb-1 text-white" />
+              <p className="text-xl font-bold mb-0.5 text-white">{nextUpTime}</p>
+              <p className="text-[10px] text-white/80 text-center">Next Up</p>
             </CardContent>
           </MobileCard>
 
-          <MobileCard className="bg-white border border-gray-200 shadow-md hover:shadow-lg min-h-[88px]">
-            <CardContent className="flex flex-col items-center justify-center h-full py-4">
-              <DollarSign className="w-8 h-8 mb-1" style={{ color: '#FFD700' }} />
-              <p className="text-2xl font-bold mb-1" style={{ color: '#1A2C42' }}>
+          {/* Pending Revenue */}
+          <MobileCard
+            className="!p-3 border border-white/20 shadow-md hover:shadow-lg min-h-[70px] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #14B8A6 0%, #0F766E 100%)' }}
+          >
+            <CardContent className="flex flex-col items-center justify-center h-full p-0">
+              <DollarSign className="w-6 h-6 mb-0.5 text-white" />
+              <p className="text-xl font-bold mb-0.5 text-white">
                 ${pendingRevenue >= 1000 ? `${(pendingRevenue / 1000).toFixed(1)}k` : pendingRevenue.toFixed(0)}
               </p>
-              <p className="text-xs text-gray-600 text-center">Pending Revenue</p>
+              <p className="text-[10px] text-white/80 text-center">Pending Revenue</p>
             </CardContent>
           </MobileCard>
         </div>
