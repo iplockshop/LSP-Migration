@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Mail, Phone, MapPin, Edit2, ArrowLeft, MoreVertical, MessageSquare, FileText, ClipboardList, Bell, CheckSquare, Plus, Building2, Calendar } from "lucide-react";
 import { format } from "date-fns";
+import { safeJsonArray } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +26,8 @@ import HexagonAvatar from "./HexagonAvatar";
 import ReminderModal from "./ReminderModal";
 import TaskModal from "./TaskModal";
 
-export default function CustomerDetailView({ customer, onEdit, onUpdate, onBack }) {    const keyCodes = Array.isArray(customer?.key_codes) ? customer.key_codes : [];
+export default function CustomerDetailView({ customer, onEdit, onUpdate, onBack }) {
+  const keyCodes = useMemo(() => safeJsonArray(customer?.key_codes), [customer?.key_codes]);
   const [activeTab, setActiveTab] = useState(null);
   const [showReminderModal, setShowReminderModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
@@ -104,14 +106,9 @@ export default function CustomerDetailView({ customer, onEdit, onUpdate, onBack 
     initialData: [],
   });
 
-  const { data: tasks, refetch: refetchTasks } = useQuery({
-    queryKey: ['customer-tasks', customer.id],
-    queryFn: () => api.get(`/calendar-items?customer_id=${customer.id}`),
-    initialData: [],
-  });
   const customerTasks = useMemo(() => {
-  return tasks.filter(task => task.customer_id === customer.id);
-}, [tasks, customer.id]);
+    return safeJsonArray(customer?.tasks);
+  }, [customer?.tasks]);
 
   const sortedTasks = useMemo(() => {
   if (!customerTasks || customerTasks.length === 0) return [];
@@ -126,52 +123,45 @@ export default function CustomerDetailView({ customer, onEdit, onUpdate, onBack 
 }, [customerTasks]);
 
 
-  const createTaskMutation = useMutation({
-    mutationFn: (data) => api.post("/calendar-items", data),
-    onSuccess: () => {
-      refetchTasks();
-      queryClient.invalidateQueries({ queryKey: ['customer-tasks', customer.id] });
+  const saveCustomerTasksMutation = useMutation({
+    mutationFn: (updatedTasks) => api.put(`/customers/${customer.id}`, { tasks: JSON.stringify(updatedTasks) }),
+    onSuccess: (data, updatedTasks) => {
+      setShowTaskModal(false);
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      if (onUpdate) onUpdate({ ...customer, tasks: JSON.stringify(updatedTasks) });
     },
-  });
-
-  const updateTaskMutation = useMutation({
-    mutationFn: ({ id, data }) => api.put(`/calendar-items/${id}`, data),
-    onSuccess: () => {
-      refetchTasks();
-      queryClient.invalidateQueries({ queryKey: ['customer-tasks', customer.id] });
-    },
-  });
-
-  const deleteTaskMutation = useMutation({
-    mutationFn: (id) => api.delete(`/calendar-items/${id}`),
-    onSuccess: () => {
-      refetchTasks();
-      queryClient.invalidateQueries({ queryKey: ['customer-tasks', customer.id] });
+    onError: (error) => {
+      console.error('Failed to save tasks:', error);
+      alert('Failed to save task: ' + (error?.message || 'Unknown error'));
     },
   });
 
   const handleCreateTask = (taskData) => {
-    createTaskMutation.mutate({
+    const newTask = {
       ...taskData,
+      id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       customer_id: customer.id,
-      customer_name: customer.payee || `${customer.first_name || ''} ${customer.last_name || ''}`.trim()
-    });
+      customer_name: customer.payee || `${customer.first_name || ''} ${customer.last_name || ''}`.trim(),
+      created_date: new Date().toISOString().split('T')[0]
+    };
+    const updatedTasks = [...customerTasks, newTask];
+    saveCustomerTasksMutation.mutate(updatedTasks);
   };
 
   const handleToggleTaskComplete = (task) => {
     const newStatus = task.status === 'completed' ? 'todo' : 'completed';
-    updateTaskMutation.mutate({
-      id: task.id,
-      data: {
-        status: newStatus,
-        completed_date: newStatus === 'completed' ? new Date().toISOString() : null
-      }
-    });
+    const updatedTasks = customerTasks.map(t =>
+      t.id === task.id
+        ? { ...t, status: newStatus, completed_date: newStatus === 'completed' ? new Date().toISOString() : null }
+        : t
+    );
+    saveCustomerTasksMutation.mutate(updatedTasks);
   };
 
   const handleDeleteTask = (taskId) => {
     if (confirm('Are you sure you want to delete this task?')) {
-      deleteTaskMutation.mutate(taskId);
+      const updatedTasks = customerTasks.filter(t => t.id !== taskId);
+      saveCustomerTasksMutation.mutate(updatedTasks);
     }
   };
 
@@ -834,6 +824,7 @@ export default function CustomerDetailView({ customer, onEdit, onUpdate, onBack 
           onOpenChange={setShowTaskModal}
           customer={customer}
           onSubmit={handleCreateTask}
+          isSubmitting={saveCustomerTasksMutation.isPending}
         />
 
         <Dialog open={showNoteModal} onOpenChange={setShowNoteModal}>

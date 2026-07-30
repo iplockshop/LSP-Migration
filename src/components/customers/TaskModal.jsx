@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BottomSheet, BottomSheetForm } from "@/components/shared/ui/BottomSheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export default function TaskModal({ open, onOpenChange, onClose, onSubmit, customer }) {
+export default function TaskModal({ open, onOpenChange, onClose, onSubmit, customer, isSubmitting }) {
   // Support both onOpenChange and onClose for flexibility
   const handleClose = (isOpen) => {
     if (!isOpen) {
@@ -24,6 +24,19 @@ export default function TaskModal({ open, onOpenChange, onClose, onSubmit, custo
     status: 'todo'
   });
 
+  useEffect(() => {
+    if (open) {
+      setTaskData({
+        title: '',
+        task_type: 'general',
+        description: '',
+        due_date: '',
+        priority: 'medium',
+        status: 'todo'
+      });
+    }
+  }, [open]);
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (onSubmit) {
@@ -33,15 +46,6 @@ export default function TaskModal({ open, onOpenChange, onClose, onSubmit, custo
         customer_name: customer?.payee || `${customer?.first_name} ${customer?.last_name}`.trim()
       });
     }
-    setTaskData({
-      title: '',
-      task_type: 'general',
-      description: '',
-      due_date: '',
-      priority: 'medium',
-      status: 'todo'
-    });
-    handleClose(false);
   };
 
   return (
@@ -51,6 +55,8 @@ export default function TaskModal({ open, onOpenChange, onClose, onSubmit, custo
       title="Add Task"
       onSubmit={() => document.getElementById('task-form').requestSubmit()}
       submitLabel="Create Task"
+      isSubmitting={isSubmitting}
+      submitDisabled={!taskData.title.trim()}
     >
       <BottomSheetForm id="task-form" onSubmit={handleSubmit}>
         <div className="space-y-2">

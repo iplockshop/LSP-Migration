@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { X, Lock, Unlock, Camera } from "lucide-react";
 import { PhoneInput } from "@/components/shared/ui/PhoneInput";
 import { api } from "@/api/apiClient";
+import { safeJsonArray } from "@/lib/utils";
 
 export default function CustomerForm({ customer, onSubmit, onCancel }) {
 
@@ -29,7 +30,8 @@ export default function CustomerForm({ customer, onSubmit, onCancel }) {
     email: '',
     mobile_phone: '',
     notes: '',
-    ...(customer || {})
+    ...(customer || {}),
+    key_codes: safeJsonArray(customer?.key_codes)
   });
 
   const [payeeAutoFilled, setPayeeAutoFilled] = useState(false);

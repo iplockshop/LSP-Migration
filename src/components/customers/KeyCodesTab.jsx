@@ -23,10 +23,11 @@ import {
 } from "@/components/ui/table";
 import { Plus, Trash2, Edit2, X, Key as KeyIcon } from "lucide-react";
 import { format } from "date-fns";
+import { safeJsonArray } from "@/lib/utils";
 
 export default function KeyCodesTab({ customer, onUpdate, invoices }) {
-  // ✅ NORMALIZE ONCE — THIS IS THE KEY FIX
-  const keyCodes = Array.isArray(customer?.key_codes) ? customer.key_codes : [];
+  // ✅ NORMALIZE ONCE — D1 returns JSON-string arrays
+  const keyCodes = safeJsonArray(customer?.key_codes);
 
   const [showForm, setShowForm] = useState(false);
   const [editingIndex, setEditingIndex] = useState(null);
@@ -51,6 +52,10 @@ export default function KeyCodesTab({ customer, onUpdate, invoices }) {
       resetForm();
       if (onUpdate) onUpdate();
     },
+    onError: (error) => {
+      console.error('Failed to save key code:', error);
+      alert('Failed to save key code: ' + (error?.message || 'Unknown error'));
+    },
   });
 
   const resetForm = () => {
@@ -74,7 +79,8 @@ export default function KeyCodesTab({ customer, onUpdate, invoices }) {
 
     const dataToSave = {
       ...formData,
-      invoice_number: selectedInvoice?.invoice_number || formData.invoice_number
+      invoice_id: formData.invoice_id === 'none' ? '' : formData.invoice_id,
+      invoice_number: selectedInvoice?.invoice_number || ''
     };
 
     let updatedCodes;
@@ -85,11 +91,7 @@ export default function KeyCodesTab({ customer, onUpdate, invoices }) {
       updatedCodes = [...keyCodes, dataToSave];
     }
 
-        updateMutation.mutate({
-      ...customer,
-      key_codes: updatedCodes,
-    });
-
+    updateMutation.mutate({ key_codes: JSON.stringify(updatedCodes) });
   };
 
   const handleEdit = (code, index) => {
@@ -101,7 +103,7 @@ export default function KeyCodesTab({ customer, onUpdate, invoices }) {
   const handleDelete = (index) => {
     if (confirm('Are you sure you want to delete this key code?')) {
       const updatedCodes = keyCodes.filter((_, i) => i !== index);
-      updateMutation.mutate({ key_codes: updatedCodes });
+      updateMutation.mutate({ key_codes: JSON.stringify(updatedCodes) });
     }
   };
 
@@ -152,9 +154,14 @@ export default function KeyCodesTab({ customer, onUpdate, invoices }) {
                   <Label>Link to Invoice/Job</Label>
                   <Select
                     value={formData.invoice_id}
-                    onValueChange={(value) =>
-                      setFormData({ ...formData, invoice_id: value })
-                    }
+                    onValueChange={(value) => {
+                      const selectedInvoice = (invoices || []).find(inv => inv.id === value);
+                      setFormData({
+                        ...formData,
+                        invoice_id: value === 'none' ? '' : value,
+                        invoice_number: selectedInvoice?.invoice_number || ''
+                      });
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select invoice (optional)" />
@@ -162,16 +169,16 @@ export default function KeyCodesTab({ customer, onUpdate, invoices }) {
                     <SelectContent>
                       <SelectItem value="none">None</SelectItem>
 
-                      {invoices
-                          ?.filter(inv => inv.customer_id === customer.id)
-                          .map((invoice) => (
-                            <SelectItem
-                              key={invoice.id}
-                              value={invoice.id}
-                            >
-                              {invoice.invoice_number} — {format(new Date(invoice.date), "M/d/yyyy")}
-                            </SelectItem>
-                          ))}
+                      {(invoices || [])
+                        .filter(inv => inv.customer_id === customer.id)
+                        .map((invoice) => (
+                          <SelectItem
+                            key={invoice.id}
+                            value={invoice.id}
+                          >
+                            {invoice.invoice_number} — {invoice.date ? format(new Date(invoice.date), "M/d/yyyy") : '—'}
+                          </SelectItem>
+                        ))}
 
                     </SelectContent>
 
@@ -236,8 +243,8 @@ export default function KeyCodesTab({ customer, onUpdate, invoices }) {
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1 bg-orange-600">
-                  {editingIndex !== null ? 'Update' : 'Add'} Key Code
+                <Button type="submit" className="flex-1 bg-orange-600" disabled={updateMutation.isPending}>
+                  {updateMutation.isPending ? 'Saving...' : `${editingIndex !== null ? 'Update' : 'Add'} Key Code`}
                 </Button>
               </div>
             </form>
@@ -273,7 +280,7 @@ export default function KeyCodesTab({ customer, onUpdate, invoices }) {
                   </TableCell>
                   <TableCell>{code.location || '-'}</TableCell>
                   <TableCell>
-                    {format(new Date(code.date_added), 'M/d/yyyy')}
+                    {code.date_added ? format(new Date(code.date_added), 'M/d/yyyy') : '—'}
                   </TableCell>
                   <TableCell className="text-center">
                     <Button
